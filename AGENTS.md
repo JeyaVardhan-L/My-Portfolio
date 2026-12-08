@@ -121,7 +121,7 @@ real ones. Commit as `Add inspiration`.
 
 ## Design rules (for anyone changing the look)
 
-- Software side: white `#fcfbf8` paper, cobalt `#2541b2` for headings and the
+- Software side: linen `#ece9e1` paper with a woven texture (`--tex`), slate blue `#2f3d66` for headings and the
   engravings, near-black text. Hardware side: black `#07080c` paper with the
   same engravings printed in cobalt. Writing sits in a dark room (cobalt on the
   hardware side). No other colours.

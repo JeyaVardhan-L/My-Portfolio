@@ -30,7 +30,7 @@ const INK = (() => {
 function syncUI() {
   const hw = getSide() === 'hardware';
   document.querySelectorAll('[data-side-switch]').forEach((b) => b.setAttribute('aria-checked', String(hw)));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hw ? '#07080c' : '#fcfbf8');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hw ? '#07080c' : '#ece9e1');
 }
 
 function apply(next: Side) {
