@@ -21,6 +21,10 @@ const projects = defineCollection({
       status: z.enum(['shipped', 'in progress', 'archived']).default('shipped'),
       // people other than me use it: it shows under "real users" on the projects page
       realUsers: z.boolean().default(false),
+      // how many use it, shown as a big number. unit: what is counted; paid: they pay for it
+      users: z
+        .object({ count: z.number().int().positive(), unit: z.string().default('people'), paid: z.boolean().default(false) })
+        .optional(),
       tags: z.array(z.string()).default([]),
       repo: z.url().optional(),
       demo: z.url().optional(),

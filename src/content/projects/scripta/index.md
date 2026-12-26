@@ -12,6 +12,7 @@ cover: ./cover.png
 gallery:
   - { src: ./phone.png, caption: "The phone app, from before it was renamed from Idea Bucket." }
 realUsers: true
+users: { count: 17 }
 specs:
   - { label: "Speech to text", value: "Whisper, on the phone; audio is never uploaded" }
   - { label: "Sync", value: "End-to-end encrypted, XChaCha20-Poly1305" }

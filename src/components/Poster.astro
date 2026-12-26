@@ -50,9 +50,8 @@ const Title = main ? 'h1' : 'p';
   </div>
 
   <div class:list={['po-pic', { 'po-pic--whole': whole, 'po-pic--bare': cutout, 'po-pic--white': cutout?.onWhite }]}>
-    <slot name="picture">
-      {
-        cutout ? (
+    {
+      cutout ? (
           <Image
             src={cutout.src}
             alt={cutout.alt}
@@ -73,11 +72,8 @@ const Title = main ? 'h1' : 'p';
             fetchpriority="high"
           />
         )
-      }
-    </slot>
+    }
   </div>
-  {/* hangs in the space above the headline, so nothing on the poster moves */}
-  <slot name="under" />
 
   <div class="po-text">
     <Title class="po-title">

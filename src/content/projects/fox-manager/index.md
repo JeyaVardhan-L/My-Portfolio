@@ -11,6 +11,7 @@ cover: ./cover.png
 gallery:
   - { src: ./tables.png, caption: "The tables screen, from the app's demo restaurant." }
 realUsers: true
+users: { count: 3, unit: restaurants, paid: true }
 specs:
   - { label: "Runs on", value: "A Windows PC at the counter, with phones" }
   - { label: "Offline", value: "Bills without internet, syncs when it returns" }

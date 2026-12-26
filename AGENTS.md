@@ -28,13 +28,14 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Blog home page picture | `src/assets/blog/desk.jpg` |
 | Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
 | "About me" at the top of the home page | `src/content/about.md` |
-| The drawing of Jeya beside it | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right) |
+| The drawing of Jeya beside it | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right). The other side of its card is the mark |
 | Projects page pictures, one per tab | `src/assets/projects/`: `home.jpg` (all), `users.jpg` + `users.mp4` (real users), `hardware.jpg`, `software.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
+| "Contact me", at the bottom of every page | `src/components/Footer.astro`; "Book a call" is `call` in `src/site.ts`, the Linklee page is `links` |
 | Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
-| The hand-drawn "JE / YA" mark (opening screen; the home button on every page) | `src/lib/mark.mjs` |
+| The hand-drawn "JE / YA" mark (opening screen; the home button on every page; the back of the drawing's card) | `src/lib/mark.mjs` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
 | Gallery photos (the sphere on `/gallery/`) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
@@ -67,6 +68,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `side` | yes | `software`, `hardware` or `both` |
 | `featured` | no | `true` makes it one of the large projects on the home page (first 3 by `order`) |
 | `realUsers` | no | `true` when people other than Jeya use it. It shows under "real users" on the projects page |
+| `users` | no | `{ count: 17 }`, or `{ count: 3, unit: restaurants, paid: true }`: how many use it, shown large on its page, in the list and on its home card. Only a number Jeya gave you |
 | `order` | no | Position, lower first, across the whole site. Default 100 |
 | `status` | no | `shipped` (default), `in progress`, `archived` |
 | `tags` | no | Languages, boards, frameworks |
@@ -190,9 +192,12 @@ real ones. Commit as `Add inspiration`.
   mode.
 - There is no About page: "about me" is at the top of the home page, and
   `/about/` redirects there.
-- The projects page has four tabs hanging under its picture: all (default), real
-  users, hardware, software. Each has its own picture. `?show=hardware` opens on
-  a tab.
+- The projects page is centred, not the blog's poster: the headline and one
+  sentence, the picture, then one bar of four filters (all, real users,
+  hardware, software, each with its count; the chosen one is filled) and the
+  list. Everything starts and ends on a line of the squared paper: 16 squares
+  across, 9 on a phone. Keep it that bare. Each filter has its own picture, in
+  about the blog's 2.2:1 frame. `?show=hardware` opens on one.
 - A project page is meant to be read in under a minute: cover or model, a short
   brief, the buttons, three facts and one picture.
 - Home shows three large projects, kept compact; the rest open as pictures
@@ -212,8 +217,13 @@ real ones. Commit as `Add inspiration`.
   drawing is on the right, close together and centred as a pair; on phones
   they stack in that order. This follows a sketch Jeya made.
 - The drawing beside "About me" plays its 5 second clip once when it comes
-  into view, and again on hover or tap. It never loops, and it is not used on
-  the opening screen or the link preview.
+  into view, and again on hover. A click or tap turns it over like a card to
+  the JE/YA mark, which writes itself out (again on hover), and another turns
+  it back. No card is drawn on either side: the mark is larger than the
+  drawing is wide and sits straight on the page. It never loops, and it is not
+  used on the opening screen or the link preview.
+- Every page ends with "Contact me": "Book a call" first, then email, and a
+  list of every way to reach Jeya.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
   links that leave the site. The header underlines the current page with the

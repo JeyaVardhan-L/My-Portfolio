@@ -17,7 +17,11 @@ export const SITE = {
   email: 'jeyastrophysics@gmail.com',
   phone: '+91 81068 33178', // shown as written; the call link uses the digits
   github: 'https://github.com/JeyaVardhan-L',
-  linkedin: '',
+  linkedin: 'https://www.linkedin.com/in/jeyavardhan/',
+  x: 'https://x.com/plotarmoroff',
+  // Linklee: the page with all the links, and its 30 minute booking page
+  links: 'https://jeyavardhan.linklee.in/',
+  call: 'https://jeyavardhan.linklee.in/meet',
   resume: '', // e.g. '/resume.pdf' after adding public/resume.pdf
 
   // Small lines around the name at the top of the home page.

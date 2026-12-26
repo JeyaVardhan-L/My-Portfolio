@@ -84,13 +84,15 @@ html.paper .ft-name span {
   letter-spacing: 0;
 }
 
-html.paper .ft-line {
-  font-style: normal;
+/* set like the headlines of these pages */
+html.paper .ft-title {
+  font-weight: 430;
+  letter-spacing: -0.046em;
+  text-transform: lowercase;
 }
 
-html.paper .ft-h {
-  font-size: 12.5px;
-  letter-spacing: 0.035em;
+html.paper .ft-line {
+  font-style: normal;
 }
 
 /* ───────────────────────── the post itself ───────────────────────── */

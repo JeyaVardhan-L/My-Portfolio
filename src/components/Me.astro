@@ -1,28 +1,87 @@
 ---
-// Jeya's drawing beside "About me": a still picture, with a short clip over it
-// that plays once when it comes into view and again when pointed at or tapped.
-// The clip holds the colour (left half) and its matte (right half) in one
+// Jeya's drawing beside "About me". A click or tap turns it over like a card,
+// with no card drawn, to the JE/YA mark on the page itself, and again turns it
+// back. The drawing is a
+// still picture with a short clip over it, played when it comes into view and
+// when pointed at; the mark writes itself out. The clip holds the colour (left half) and its matte (right half) in one
 // video; a small shader joins them, so the figure sits on either page colour.
 import { Image } from 'astro:assets';
 import still from '../assets/me/me.webp';
 import clip from '../assets/me/me.mp4?url';
+import { MARK } from '../lib/mark.mjs';
 import { SITE } from '../site';
+
+const front = `A drawing of ${SITE.name} holding a cup of coffee. Turn the card over to see the logo.`;
+const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
 ---
 
 <figure class="me" data-me={clip}>
-  <Image src={still} alt={`A drawing of ${SITE.name} holding a cup of coffee`} widths={[210, 420]} sizes="190px" loading="eager" />
-  <canvas width="420" height="1232" aria-hidden="true"></canvas>
+  <button type="button" class="me-card" aria-label={front} data-front={front} data-back={back}>
+    <span class="me-turn">
+      <span class="me-face me-front">
+        <Image src={still} alt="" widths={[210, 420]} sizes="190px" loading="eager" />
+        <canvas width="420" height="1232" aria-hidden="true"></canvas>
+      </span>
+      <span class="me-face me-back" aria-hidden="true">
+        <svg class="me-mark" viewBox="0 0 104 88">
+          {MARK.map((d, i) => <path d={d} pathLength="1" style={`--i: ${i}`} />)}
+        </svg>
+      </span>
+    </span>
+  </button>
 </figure>
 
 <script>
   const box = document.querySelector<HTMLElement>('[data-me]');
+  const card = box?.querySelector<HTMLButtonElement>('.me-card');
   const canvas = box?.querySelector('canvas');
   const gl = canvas?.getContext('webgl');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // set once the clip is ready to be drawn; the card turns with or without it
+  let play = () => {};
+  let pause = () => {};
+  let turned = false;
+
+  if (box && card) {
+    const turn = card.querySelector<HTMLElement>('.me-turn')!;
+    const mark = card.querySelector<SVGElement>('.me-mark')!;
+    let later = 0;
+
+    // draws the mark again, stroke by stroke
+    const write = (delay: number) => {
+      if (calm) return;
+      box.style.setProperty('--write-delay', `${delay}s`);
+      box.classList.remove('me--writing');
+      void mark.getBoundingClientRect();
+      box.classList.add('me--writing');
+    };
+
+    card.addEventListener('click', () => {
+      turned = !turned;
+      clearTimeout(later);
+      box.classList.toggle('me--turned', turned);
+      if (!calm) box.classList.add('me--turning');
+      card.setAttribute('aria-label', (turned ? card.dataset.back : card.dataset.front)!);
+      if (turned) {
+        pause();
+        write(0.5);
+      } else if (!calm) later = window.setTimeout(() => play(), 550);
+    });
+    turn.addEventListener('transitionend', (e) => {
+      if (e.target === turn) box.classList.remove('me--turning');
+    });
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || calm) return;
+      if (!turned) play();
+      // leave a mark that is still being written to finish
+      else if (!mark.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) write(0);
+    });
+  }
 
   // without WebGL the still picture simply stays
   if (box && gl) {
     const root = document.documentElement;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;
@@ -67,8 +126,8 @@ import { SITE } from '../site';
       }
       raf = video.paused || video.ended ? 0 : requestAnimationFrame(draw);
     };
-    const play = () => {
-      if (!video.paused && !video.ended) return;
+    play = () => {
+      if (turned || (!video.paused && !video.ended)) return;
       if (video.ended) video.currentTime = 0;
       video.play().then(
         () => {
@@ -78,8 +137,7 @@ import { SITE } from '../site';
       );
     };
 
-    box.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && !calm && play());
-    box.addEventListener('click', play);
+    pause = () => video.pause();
 
     const watch = () => {
       let played = false;
@@ -102,16 +160,67 @@ import { SITE } from '../site';
 </script>
 
 <style>
+  /* The drawing keeps its place in the layout. On its other side the mark is
+     wider than the drawing and sits straight on the page, with nothing behind. */
   .me {
+    --logo: clamp(180px, 14vw, 206px);
     position: relative;
     flex: none;
     height: clamp(340px, 27vw, 390px);
     aspect-ratio: 420 / 1232;
     margin: 0;
-    cursor: pointer;
   }
 
-  .me :global(img),
+  .me-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    perspective: 1100px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .me-card:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 4px;
+  }
+
+  .me-turn {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.45s var(--ease);
+  }
+
+  /* the whole turn eases in as well as out, so the drawing is seen leaving */
+  .me--turning .me-turn {
+    transition: transform 0.9s cubic-bezier(0.645, 0.045, 0.355, 1);
+  }
+
+  .me--turned .me-turn {
+    transform: rotateY(180deg);
+  }
+
+  .me-face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  /* as wide as the mark, so a click anywhere on the mark turns it back */
+  .me-back {
+    inset: 0 calc((100% - var(--logo)) / 2);
+    transform: rotateY(180deg);
+  }
+
+  .me-face :global(img),
   .me canvas {
     position: absolute;
     inset: 0;
@@ -120,11 +229,66 @@ import { SITE } from '../site';
   }
 
   .me canvas,
-  .me--live :global(img) {
+  .me--live .me-face :global(img) {
     visibility: hidden;
   }
 
   .me--live canvas {
     visibility: visible;
+  }
+
+  .me-mark {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    transform: translateY(-50%);
+    overflow: visible;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 3.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .me--writing .me-mark path {
+    stroke-dasharray: 1 1;
+    animation: me-write 0.34s ease-out calc(var(--write-delay) + var(--i) * 0.09s) both;
+  }
+
+  @keyframes me-write {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* a slight lean under the pointer, so it reads as something that turns */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .me-card:hover .me-turn {
+      transform: rotateY(-9deg);
+    }
+
+    .me--turned .me-card:hover .me-turn {
+      transform: rotateY(171deg);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .me {
+      --logo: 220px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .me-turn {
+      transition: none;
+    }
   }
 </style>

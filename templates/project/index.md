@@ -9,6 +9,7 @@ summary: "One plain sentence: what it is and what it does."
 date: 2026-01-31                       # when you started or shipped it (YYYY-MM-DD)
 side: software                         # software | hardware | both  (see AGENTS.md)
 # realUsers: true                      # people other than you use it
+# users: { count: 10 }                 # how many use it, shown large; unit: and paid: true if they pay
 featured: false                        # true = one of the large ones on the home page
 order: 100                             # lower = earlier, across the whole site
 status: shipped                        # shipped | in progress | archived

@@ -16,6 +16,8 @@ export interface Row {
   /** the large and small lines of the date; day over month if not given */
   stamp?: [string | number, string | number];
   note?: string;
+  /** how many use it, set in a block before the note */
+  count?: string;
   repo?: string;
   /** words a page can filter the list by */
   tags?: string[];
@@ -40,7 +42,12 @@ const short = (d: Date) => monthYear(d).split(' ')[0].slice(0, 3);
           <span class="bl-text">
             <span class="bl-hook">{p.hook}</span>
             <span class="bl-title">{p.title}</span>
-            {p.note && <span class="bl-note">{p.note}</span>}
+            {(p.note || p.count) && (
+              <span class="bl-note">
+                {p.count && <b class="bl-count">{p.count}</b>}
+                {p.note}
+              </span>
+            )}
           </span>
           <time class="bl-date" datetime={p.date.toISOString().slice(0, 10)} aria-label={monthYear(p.date)}>
             <b>{p.stamp?.[0] ?? pad(p.date.getUTCDate())}</b>
@@ -122,6 +129,17 @@ const short = (d: Date) => monthYear(d).split(' ')[0].slice(0, 3);
     font-size: calc(12 * var(--u));
     letter-spacing: 0.035em;
     color: var(--muted);
+  }
+
+  .bl-count {
+    display: inline-block;
+    margin-right: calc(8 * var(--u));
+    padding: 0 calc(8 * var(--u));
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    line-height: calc(20 * var(--u));
+    font-variant-numeric: tabular-nums;
   }
 
   /* beside the row's link, under its date */

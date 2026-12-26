@@ -24,6 +24,7 @@ const reach = [
   SITE.phone && { label: SITE.phone, href: tel },
   { label: 'GitHub', href: SITE.github },
   SITE.linkedin && { label: 'LinkedIn', href: SITE.linkedin },
+  SITE.x && { label: 'X', href: SITE.x },
   SITE.resume && { label: 'Résumé', href: url(SITE.resume) },
 ].filter(Boolean) as { label: string; href: string }[];
 ---

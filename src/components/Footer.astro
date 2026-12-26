@@ -1,4 +1,6 @@
 ---
+// The bottom of every page: how to reach Jeya, then the small print. A value
+// left empty in src/site.ts is left out.
 import Art from './Art.astro';
 import Btn from './Btn.astro';
 import footerArt from '../assets/art/footer.jpg';
@@ -12,60 +14,71 @@ interface Props {
 
 const { art = true } = Astro.props;
 
+const mail = SITE.email ? `mailto:${SITE.email}` : '';
 const tel = SITE.phone ? `tel:${SITE.phone.replace(/[^\d+]/g, '')}` : '';
-const actions = [
-  SITE.email ? { label: SITE.email, href: `mailto:${SITE.email}` } : { label: 'Write to me on GitHub', href: SITE.github },
-  SITE.phone && { label: SITE.phone, href: tel, ghost: true },
-  SITE.resume && { label: 'Résumé', href: url(SITE.resume), ghost: true },
-].filter(Boolean) as { label: string; href: string; ghost?: boolean }[];
+/** the part of a profile address that names the person */
+const handle = (address: string) => new URL(address).pathname.replace(/^\/|\/$/g, '');
+
+const ways = [
+  mail && { label: 'Email', value: SITE.email, href: mail },
+  tel && { label: 'Phone', value: SITE.phone, href: tel },
+  SITE.linkedin && { label: 'LinkedIn', value: handle(SITE.linkedin), href: SITE.linkedin },
+  SITE.github && { label: 'GitHub', value: handle(SITE.github), href: SITE.github },
+  SITE.x && { label: 'X', value: `@${handle(SITE.x)}`, href: SITE.x },
+  SITE.links && { label: 'Linklee', value: 'All my links', href: SITE.links },
+].filter(Boolean) as { label: string; value: string; href: string }[];
 
 const pages = [
   { label: 'Projects', href: url('/projects/') },
   { label: 'Blog', href: url('/blog/') },
   { label: 'Gallery', href: url('/gallery/') },
   { label: 'Inspiration', href: url('/inspiration/') },
-];
-const elsewhere = [
-  SITE.email && { label: 'Email', href: `mailto:${SITE.email}` },
-  SITE.phone && { label: 'Phone', href: tel },
-  { label: 'GitHub', href: SITE.github },
-  SITE.linkedin && { label: 'LinkedIn', href: SITE.linkedin },
   { label: 'RSS', href: url('/rss.xml') },
-].filter(Boolean) as { label: string; href: string }[];
+];
 ---
 
 <footer class="ft">
-  <div class="wrap ft-grid">
-    <div class="ft-brand">
-      <p class="ft-name"><i aria-hidden="true"></i>{SITE.name} <span lang="te">{SITE.nameTe}</span></p>
+  <section class="wrap ft-contact" id="contact" aria-labelledby="contact-h">
+    <div>
+      <h2 class="ft-title" id="contact-h">Contact me</h2>
       <p class="ft-line">Have something that needs building? I'd like to hear about it.</p>
       <div class="ft-actions">
-        {actions.map((a) => <Btn label={a.label} href={a.href} ghost={a.ghost} />)}
+        {SITE.call && <Btn label="Book a call" href={SITE.call} />}
+        {mail && <Btn label="Email me" href={mail} ghost={Boolean(SITE.call)} />}
+        {SITE.resume && <Btn label="Résumé" href={url(SITE.resume)} ghost />}
       </div>
+      {SITE.call && <p class="ft-note">30 minutes on Google Meet. You pick the time.</p>}
     </div>
-    <div>
-      <p class="ft-h">Menu</p>
-      <ul>{pages.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
-    </div>
-    <div>
-      <p class="ft-h">Elsewhere</p>
-      <ul>
-        {
-          elsewhere.map((l) => (
+
+    <ul class="ft-ways">
+      {
+        ways.map((w) => {
+          const away = w.href.startsWith('http');
+          return (
             <li>
-              <a href={l.href} rel={l.href.startsWith('http') ? 'me noopener' : undefined}>
-                {l.label}
+              <a href={w.href} rel={away ? 'me noopener' : undefined}>
+                <span class="label">{w.label}</span>
+                <span class="ft-at">{w.value}</span>
+                {/* the pen arrow of the buttons */}
+                <svg viewBox="0 0 24 24" class:list={{ away }} aria-hidden="true">
+                  {away ? (
+                    <path d="M5.8 18.4C10.6 16 11.2 10.8 17.4 6.6M8.4 6.6C11.8 7.4 14.8 6.8 18.2 5.8C17.4 9 17.2 12.2 18.2 15.6" />
+                  ) : (
+                    <path d="M2.5 13.6C7.5 10.6 12.5 14 20.6 11.7M13.8 5.6C15.6 8.8 18.2 10.6 21.4 11.6C18.6 13 16.6 15.4 15.6 18.6" />
+                  )}
+                </svg>
               </a>
             </li>
-          ))
-        }
-      </ul>
-    </div>
-    <div>
-      <p class="ft-h">Local time</p>
-      <p class="ft-time"><span data-clock>--:--</span> IST</p>
-      <p class="label">{SITE.location}</p>
-    </div>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  <div class="wrap ft-base">
+    <p class="ft-name"><i aria-hidden="true"></i>{SITE.name} <span lang="te">{SITE.nameTe}</span></p>
+    <ul class="ft-pages">{pages.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+    <p class="ft-time">{SITE.location} · <span data-clock>--:--</span> IST</p>
   </div>
   <div class="wrap ft-fine label">
     <span>© {new Date().getFullYear()} {SITE.fullName}</span>
@@ -77,14 +90,111 @@ const elsewhere = [
 <style>
   .ft {
     margin-top: var(--gap);
-    padding-top: 56px;
+    padding-top: clamp(48px, 6vw, 88px);
     border-top: 1px solid var(--rule);
   }
 
-  .ft-grid {
+  .ft-contact {
     display: grid;
-    grid-template-columns: 1.6fr 1fr 1fr 1fr;
-    gap: 40px 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 40px clamp(32px, 6vw, 112px);
+    scroll-margin-top: 40px;
+  }
+
+  .ft-title {
+    font: 400 clamp(48px, 6vw, 88px) / 0.95 var(--serif);
+    letter-spacing: -0.015em;
+    color: var(--blue);
+  }
+
+  .ft-line {
+    margin-top: 20px;
+    max-width: 22em;
+    font-size: 17px;
+    line-height: 1.5;
+    font-style: italic;
+    color: var(--ink-2);
+  }
+
+  .ft-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .ft-note {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .ft-ways,
+  .ft-pages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .ft-ways {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ft-ways li {
+    border-top: 1px solid var(--rule);
+  }
+
+  .ft-ways a {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .ft-at {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+    transition: transform 0.35s var(--ease);
+  }
+
+  .ft-ways svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.35s var(--ease);
+  }
+
+  .ft-ways a:hover .ft-at,
+  .ft-ways a:focus-visible .ft-at {
+    color: var(--blue);
+    transform: translateX(6px);
+  }
+
+  .ft-ways a:hover svg,
+  .ft-ways a:focus-visible svg {
+    transform: translateX(3px);
+  }
+
+  .ft-ways a:hover svg.away,
+  .ft-ways a:focus-visible svg.away {
+    transform: translate(2px, -2px);
+  }
+
+  .ft-base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+    margin-top: clamp(56px, 7vw, 104px);
   }
 
   .ft-name {
@@ -106,50 +216,27 @@ const elsewhere = [
     color: var(--muted);
   }
 
-  .ft-line {
-    margin-top: 16px;
-    max-width: 22em;
-    font-size: 15px;
-    line-height: 1.5;
-    font-style: italic;
-    color: var(--ink-2);
-  }
-
-  .ft-actions {
+  .ft-pages {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 24px;
+    gap: 4px 24px;
   }
 
-  .ft-h {
-    margin-bottom: 16px;
-    font: 400 20px/1 var(--serif);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--blue);
-  }
-
-  .ft-grid ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 10px;
-  }
-
-  .ft-grid ul a {
-    text-decoration: none;
+  .ft-pages a {
+    display: inline-block;
+    padding-block: 6px;
     font-size: 15px;
+    text-decoration: none;
     color: var(--ink-2);
   }
 
-  .ft-grid ul a:hover {
+  .ft-pages a:hover {
     color: var(--blue);
   }
 
   .ft-time {
-    font: 400 15px/1.5 var(--sans);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
     color: var(--ink-2);
   }
 
@@ -158,7 +245,7 @@ const elsewhere = [
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px 24px;
-    margin-top: 64px;
+    margin-top: 32px;
     font-size: 10px;
   }
 
@@ -175,12 +262,16 @@ const elsewhere = [
   }
 
   @media (max-width: 820px) {
-    .ft-grid {
-      grid-template-columns: 1fr 1fr;
+    .ft-contact {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .ft-brand {
-      grid-column: 1 / -1;
+    .ft-ways a {
+      grid-template-columns: 76px minmax(0, 1fr) 20px;
+    }
+
+    .ft-at {
+      font-size: 15px;
     }
   }
 </style>

@@ -15,7 +15,9 @@ interface Props {
 }
 
 const { project, flip = false } = Astro.props;
-const { title, summary, date, side, status, repo, demo, cover, home } = project.data;
+const { title, summary, date, side, status, repo, demo, cover, home, users } = project.data;
+// the number from the project's own results, or else how many use it
+const stat = home.stat ?? (users && { value: String(users.count), label: `${users.unit} use it${users.paid ? ', and pay for it' : ''}` });
 const href = url(`/projects/${project.id}/`);
 
 const clip = home.clip && clipOf(project.id) ? { src: clipOf(project.id), poster: home.clip } : undefined;
@@ -31,10 +33,10 @@ const meta = [sideLabel[side], year(date), status === 'shipped' ? '' : status].f
     <h3 class="feat-title"><a href={href}>{title}</a></h3>
     <p class="feat-sum">{summary}</p>
     {
-      home.stat && (
+      stat && (
         <p class="feat-stat">
-          <b>{home.stat.value}</b>
-          <span>{home.stat.label}</span>
+          <b>{stat.value}</b>
+          <span>{stat.label}</span>
         </p>
       )
     }
