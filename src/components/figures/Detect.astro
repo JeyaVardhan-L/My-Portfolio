@@ -1,0 +1,218 @@
+---
+// Birds and drones look alike from far away. Hovering one draws the
+// detector's box and says which it is. Birds shy away; drones hold still.
+---
+
+<canvas data-fig="detect" role="img" aria-label="A sky with small shapes in it. Two are drones, the rest are birds and aircraft."></canvas>
+
+<script>
+  import { start, type Stage } from '../../scripts/stage';
+
+  type Kind = 'Bird' | 'Drone' | 'Aircraft';
+  interface Thing {
+    kind: Kind;
+    u: number;
+    v: number;
+    size: number;
+    turn: number;
+    wing: number;
+    dx: number;
+    dy: number;
+    seen: boolean;
+  }
+
+  start('detect', (s: Stage) => {
+    let seed = 11;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+
+    let things: Thing[] = [];
+    let current = -1;
+    let birds = 0;
+    let done = false;
+    let doneAt = 0;
+    let wide = s.w > 480;
+
+    // keep every shape clear of the edges
+    const px = (t: Thing) => 30 + t.u * (s.w - 60);
+    const py = (t: Thing) => 24 + t.v * (s.h - 44);
+
+    const deal = (): void => {
+      wide = s.w > 480;
+      const cols = wide ? 6 : 4;
+      const rows = cols === 6 ? 3 : 4;
+      const slots = Array.from({ length: cols * rows }, (_, i) => i);
+      for (let i = slots.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [slots[i], slots[j]] = [slots[j], slots[i]];
+      }
+      things = slots.slice(0, 16).map((slot, i) => {
+        const kind: Kind = i < 2 ? 'Drone' : i < 4 ? 'Aircraft' : 'Bird';
+        return {
+          kind,
+          u: ((slot % cols) + 0.5 + (rand() - 0.5) * 0.5) / cols,
+          v: (Math.floor(slot / cols) + 0.55 + (rand() - 0.5) * 0.45) / rows,
+          size: kind === 'Aircraft' ? 18 + rand() * 4 : 13 + rand() * 5,
+          turn: kind === 'Aircraft' ? -0.5 + rand() : (rand() - 0.5) * 0.35,
+          wing: rand() * 6,
+          dx: 0,
+          dy: 0,
+          seen: false,
+        };
+      });
+      // two drones side by side would give it away
+      if (Math.abs(things[0].u - things[1].u) < 0.35) return deal();
+      // start with a box on one bird, so it is clear what the box does
+      current = things.findIndex((t) => t.kind === 'Bird' && t.u > 0.25 && t.u < 0.75);
+      birds = 0;
+      done = false;
+      s.read('Drones found: 0 of 2');
+    };
+    deal();
+
+    const shape = (t: Thing) => {
+      const { ctx } = s;
+      const z = t.size;
+      ctx.beginPath();
+      if (t.kind === 'Bird') {
+        const f = 0.55 + 0.45 * Math.cos(t.wing);
+        ctx.moveTo(-z, -0.5 * z * f);
+        ctx.quadraticCurveTo(-0.45 * z, -0.8 * z * f, 0, 0);
+        ctx.quadraticCurveTo(0.45 * z, -0.8 * z * f, z, -0.5 * z * f);
+        ctx.stroke();
+      } else if (t.kind === 'Drone') {
+        ctx.moveTo(-0.62 * z, -0.3 * z);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(0.62 * z, -0.3 * z);
+        ctx.moveTo(-z, -0.42 * z);
+        ctx.lineTo(-0.24 * z, -0.42 * z);
+        ctx.moveTo(0.24 * z, -0.42 * z);
+        ctx.lineTo(z, -0.42 * z);
+        ctx.moveTo(-0.16 * z, 0.05 * z);
+        ctx.lineTo(0.16 * z, 0.05 * z);
+        ctx.stroke();
+      } else {
+        ctx.moveTo(z, 0);
+        ctx.quadraticCurveTo(0.8 * z, -0.12 * z, 0.3 * z, -0.12 * z);
+        ctx.lineTo(-0.25 * z, -0.85 * z);
+        ctx.lineTo(-0.42 * z, -0.85 * z);
+        ctx.lineTo(-0.1 * z, -0.12 * z);
+        ctx.lineTo(-0.7 * z, -0.1 * z);
+        ctx.lineTo(-0.95 * z, -0.4 * z);
+        ctx.lineTo(-1.05 * z, -0.4 * z);
+        ctx.lineTo(-0.95 * z, 0);
+        ctx.lineTo(-1.05 * z, 0.4 * z);
+        ctx.lineTo(-0.95 * z, 0.4 * z);
+        ctx.lineTo(-0.7 * z, 0.1 * z);
+        ctx.lineTo(-0.1 * z, 0.12 * z);
+        ctx.lineTo(-0.42 * z, 0.85 * z);
+        ctx.lineTo(-0.25 * z, 0.85 * z);
+        ctx.lineTo(0.3 * z, 0.12 * z);
+        ctx.quadraticCurveTo(0.8 * z, 0.12 * z, z, 0);
+        ctx.fill();
+      }
+    };
+
+    const box = (t: Thing, x: number, y: number, solid: boolean) => {
+      const { ctx, ink } = s;
+      const r = t.size + 9;
+      const k = 7;
+      const cy = t.kind === 'Aircraft' ? y : y - t.size * 0.25;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(x + a * r, cy + b * (r - k));
+        ctx.lineTo(x + a * r, cy + b * r);
+        ctx.lineTo(x + a * (r - k), cy + b * r);
+      }
+      ctx.stroke();
+      ctx.font = `500 11px ${ink.mono}`;
+      const w = ctx.measureText(t.kind).width + 12;
+      const left = Math.max(2, Math.min(s.w - w - 2, x - r));
+      const top = cy - r - 22 < 2 ? cy + r + 4 : cy - r - 22;
+      if (solid) {
+        ctx.fillRect(left, top, w, 18);
+        ctx.fillStyle = ink.bg;
+      }
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t.kind, left + (solid ? 6 : 0), top + 9.5);
+      ctx.fillStyle = ink.line;
+    };
+
+    return {
+      resize() {
+        if (wide !== s.w > 480) deal();
+      },
+      move() {
+        if (done) return;
+        let best = -1;
+        let near = 40;
+        things.forEach((t, i) => {
+          const d = Math.hypot(px(t) + t.dx - s.x, py(t) + t.dy - s.y);
+          if (d < near) {
+            near = d;
+            best = i;
+          }
+        });
+        if (best < 0 || best === current) return;
+        current = best;
+        const t = things[best];
+        if (t.seen) return;
+        t.seen = true;
+        if (t.kind === 'Bird') birds++;
+        const found = things.filter((q) => q.kind === 'Drone' && q.seen).length;
+        done = found === 2;
+        doneAt = performance.now();
+        s.read(
+          done
+            ? `Both found, after ${birds} ${birds === 1 ? 'bird' : 'birds'}. Click for a new sky`
+            : `Drones found: ${found} of 2`,
+        );
+      },
+      tap() {
+        // the tap that finds the last drone should not also deal a new sky
+        if (done && performance.now() - doneAt > 500) deal();
+      },
+      draw(_, dt) {
+        const { ctx, ink } = s;
+        ctx.strokeStyle = ink.line;
+        ctx.fillStyle = ink.line;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let busy = false;
+        things.forEach((t, i) => {
+          const bx = px(t);
+          const by = py(t);
+          let tx = 0;
+          let ty = 0;
+          if (t.kind === 'Bird' && !s.still) {
+            const ax = bx - s.x;
+            const ay = by - s.y;
+            const d = Math.hypot(ax, ay) || 1;
+            const fear = s.inside ? Math.max(0, 1 - d / 130) : 0;
+            tx = (ax / d) * fear * 16;
+            ty = (ay / d) * fear * 16 - fear * 5;
+            t.wing += dt * fear * 26;
+            if (fear > 0) busy = true;
+          }
+          t.dx += (tx - t.dx) * Math.min(1, dt * 7);
+          t.dy += (ty - t.dy) * Math.min(1, dt * 7);
+          if (Math.abs(tx - t.dx) + Math.abs(ty - t.dy) > 0.2) busy = true;
+          const x = bx + t.dx;
+          const y = by + t.dy;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(t.turn);
+          ctx.lineWidth = 2.1;
+          shape(t);
+          ctx.restore();
+          const drone = t.kind === 'Drone' && t.seen;
+          if (i === current || drone) box(t, x, y, drone);
+        });
+        return busy;
+      },
+    };
+  });
+</script>

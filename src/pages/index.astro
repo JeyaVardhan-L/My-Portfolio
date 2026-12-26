@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import Art from '../components/Art.astro';
-import ProjectRows from '../components/ProjectRows.astro';
-import WritingList from '../components/WritingList.astro';
-import Btn from '../components/Btn.astro';
+import Feature from '../components/Feature.astro';
+import ProjectCards from '../components/ProjectCards.astro';
+import WritingPlates from '../components/WritingPlates.astro';
 import CanSat from '../components/CanSat.astro';
 import Gallery from '../components/Gallery.astro';
 import heroArt from '../assets/art/hero.jpg';
@@ -55,12 +55,12 @@ const posts = (await getPosts()).slice(0, 4);
     {
       sides.map((s) => (
         <div class={s === 'software' ? 'sw-only' : 'hw-only'}>
-          <ProjectRows items={lists[s].top} />
+          {lists[s].top.map((p, i) => <Feature project={p} flip={i % 2 === 1} />)}
           {lists[s].rest.length > 0 && (
             <>
               <div class="more-wrap" id={`more-${s}`}>
                 <div>
-                  <ProjectRows items={lists[s].rest} start={lists[s].top.length + 1} />
+                  <ProjectCards items={lists[s].rest} />
                 </div>
               </div>
               <div class="more-row">
@@ -105,29 +105,18 @@ const posts = (await getPosts()).slice(0, 4);
     </div>
   </section>
 
-  <section class="wrap section gal-band">
-    <div class="gal-row">
-      <div>
-        <p class="label">Gallery</p>
-        <p class="gal-note">Builds, tests and places, floating on a sphere you can spin.</p>
-      </div>
-      <Btn label="Gallery" data-gallery-open="" />
-    </div>
-  </section>
   <Gallery />
 
   {
     posts.length > 0 && (
-      <section class="room writing">
-        <div class="wrap">
-          <div class="sec-head">
-            <h2 class="h-serif">Recent writing</h2>
-            <a class="label" href={url('/writing/')}>
-              All writing →
-            </a>
-          </div>
-          <WritingList items={posts} />
+      <section class="wrap section">
+        <div class="sec-head">
+          <h2 class="h-serif">Recent writing</h2>
+          <a class="label" href={url('/writing/')}>
+            All writing →
+          </a>
         </div>
+        <WritingPlates items={posts} />
       </section>
     )
   }
@@ -227,7 +216,9 @@ const posts = (await getPosts()).slice(0, 4);
     justify-content: space-between;
     align-items: center;
     gap: 16px;
+    margin-top: 8px;
     padding-top: 24px;
+    border-top: 1px solid var(--rule);
   }
 
   .build {
@@ -303,30 +294,6 @@ const posts = (await getPosts()).slice(0, 4);
     height: auto;
   }
 
-  .gal-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px 24px;
-    padding: 18px 0;
-    border-block: 1px solid var(--rule);
-  }
-
-  .gal-note {
-    margin-top: 4px;
-    color: var(--ink-2);
-    font-size: 15px;
-  }
-
-  .writing {
-    margin-top: var(--gap);
-    padding-block: clamp(80px, 10vw, 136px);
-  }
-
-  .writing :global(.wl) {
-    border-bottom: 0;
-  }
-
   /* Portrait screens of any width (phones, including desktop-site mode, and
      tablets): size the hero to its content so no empty band opens up. */
   @media (max-width: 720px), (orientation: portrait) {
@@ -367,8 +334,7 @@ const posts = (await getPosts()).slice(0, 4);
       gap: 6px;
     }
 
-    .more-row,
-    .gal-row {
+    .more-row {
       flex-direction: column;
       align-items: flex-start;
     }

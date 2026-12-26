@@ -25,6 +25,19 @@ const projects = defineCollection({
       cover: image().optional(),
       gallery: z.array(z.object({ src: image(), caption: z.string().default('') })).default([]),
       specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+      // How the project looks as one of the two large ones on the home page.
+      home: z
+        .object({
+          /** a drawing from src/components/figures/ */
+          figure: z.enum(['jam-map']).optional(),
+          /** a picture to use instead of the cover */
+          picture: image().optional(),
+          /** first frame of clip.mp4, which sits in the same folder */
+          clip: image().optional(),
+          caption: z.string().optional(),
+          stat: z.object({ value: z.string(), label: z.string() }).optional(),
+        })
+        .default({}),
       draft: z.boolean().default(false),
     }),
 });
@@ -36,6 +49,10 @@ const writing = defineCollection({
     summary: z.string(),
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
+    /** short line shown large on the home page, above the real title */
+    hook: z.string().optional(),
+    /** a drawing from src/components/figures/ shown with it on the home page */
+    figure: z.enum(['detect', 'tilt', 'scan', 'pipe']).optional(),
     draft: z.boolean().default(false),
   }),
 });

@@ -28,7 +28,9 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, side labels, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper) |
-| Gallery photos (the spinning sphere behind the "Gallery" button) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the inspiration placeholders stand in) |
+| Gallery photos (the sphere on the home page) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
+| Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
+| A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
 | Colours and fonts | `src/styles/global.css` |
 | Templates to copy | `templates/project/`, `templates/writing.md` |
@@ -61,7 +63,21 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `cover` | no | `./cover.png` |
 | `gallery` | no | `- { src: ./file.png, caption: "..." }` entries |
 | `specs` | no | 3–5 `{ label, value }` facts. Only numbers Jeya gave you or the repo shows |
+| `home` | no | How it looks when it is one of the two large home page projects (below) |
 | `draft` | no | `true` hides it |
+
+### The `home` block
+
+Only the first two featured projects on each side use it. Without it the cover
+is shown. Every field is optional:
+
+- `picture`: a picture to use instead of the cover. A render on white is
+  blended into the paper, so keep its background pure white.
+- `clip`: `./clip.jpg`, the first frame of `clip.mp4` in the same folder. Keep
+  clips silent and about 1 MB. A very wide clip gets its own row.
+- `figure`: a drawing from `src/components/figures/` (only `jam-map` so far).
+- `stat`: `{ value, label }`, one number from the project's own results.
+- `caption`: say it when something is a simulation.
 
 ### Which side
 
@@ -93,7 +109,9 @@ makes them unique when the same diagram appears twice.
 ## Adding writing
 
 1. Copy `templates/writing.md` to `src/content/writing/<slug>.md`.
-2. Fill `title`, `summary`, `date`, `tags`.
+2. Fill `title`, `summary`, `date`, `tags`. For the home page, add `hook` (a
+   short line shown large above the title) and, if one fits, `figure`
+   (`detect`, `tilt`, `scan` or `pipe`). Without a figure only the text shows.
 3. Body from Jeya's text. Fix spelling and grammar; do not change the meaning
    or add claims. Use `##` headings, fenced code blocks with a language,
    tables where they help.
@@ -123,8 +141,9 @@ real ones. Commit as `Add inspiration`.
 
 - Software side: linen `#ece9e1` paper with a woven texture (`--tex`), slate blue `#2f3d66` for headings and the
   engravings, near-black text. Hardware side: black `#07080c` paper with the
-  same engravings printed in cobalt. Writing sits in a dark room (cobalt on the
-  hardware side). No other colours.
+  same engravings printed in cobalt. The page keeps one background from top to
+  bottom: no dark or inverted bands. Only the Inspiration page is a dark room.
+  No other colours, except inside project pictures and clips.
 - Engravings are plain black-on-white greyscale images; CSS blend modes turn
   them blue (`.art` in `src/styles/global.css`). To swap one, use a public-domain
   (or CC BY, credited) engraving or aquatint: calm scenery (coast, hills,
@@ -134,7 +153,11 @@ real ones. Commit as `Add inspiration`.
   IBM Plex Mono for small uppercase labels.
 - Square corners, hairline rules, no shadows on page elements, no vertical
   bars between words.
-- Home shows two projects per side; the rest open with "See more".
+- Home shows two large projects per side; the rest open as pictures with
+  "See more".
+- Drawings and the sphere move when the reader moves (pointer, scroll, first
+  view), not in a loop. Clips play only on screen and have a pause button.
+  With reduced motion on, nothing moves by itself.
 - Buttons are the white label cell with the cobalt `/` square (`Btn.astro`).
 
 ## Don't

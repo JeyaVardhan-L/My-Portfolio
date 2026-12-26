@@ -1,220 +1,314 @@
 ---
-// The gallery: photos floating on a slowly turning sphere, opened from a
-// "Gallery" button anywhere on the page (any element with data-gallery-open).
-// Drag to spin it, click a photo to see it large.
+// The gallery: pictures on a sphere that sits on the page. It turns as you
+// scroll past, you can drag to spin it, and a click opens a picture large.
 //
-// Photos come from src/assets/gallery/. Until there are any, the inspiration
-// placeholders stand in.
+// Photos come from src/assets/gallery/. Until there are any, the pictures
+// from the projects are used.
 import { getImage } from 'astro:assets';
+import { getProjects, url } from '../lib/site';
 
-const pick = (mods: Record<string, { default: ImageMetadata }>) =>
-  Object.entries(mods)
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([, m]) => m.default);
+const own = Object.entries(
+  import.meta.glob<{ default: ImageMetadata }>('../assets/gallery/*.{jpg,jpeg,png,webp,avif}', { eager: true }),
+)
+  .sort(([a], [b]) => b.localeCompare(a))
+  .map(([, m]) => ({ src: m.default, title: '', caption: '', href: '' }));
 
-const own = pick(import.meta.glob<{ default: ImageMetadata }>('../assets/gallery/*.{jpg,jpeg,png,webp,avif}', { eager: true }));
-const photos = own.length
-  ? own
-  : pick(import.meta.glob<{ default: ImageMetadata }>('../assets/inspiration/*.{jpg,jpeg,png,webp,avif}', { eager: true }));
+const projects = await getProjects();
+const fromProjects = projects.flatMap((p) => {
+  const base = { title: p.data.title, href: url(`/projects/${p.id}/`) };
+  return [
+    ...(p.data.cover ? [{ ...base, src: p.data.cover, caption: p.data.summary }] : []),
+    ...p.data.gallery.map((g) => ({ ...base, src: g.src, caption: g.caption })),
+  ];
+});
 
+const pics = (own.length ? own : fromProjects).slice(0, 80);
 const sized = await Promise.all(
-  photos.map(async (p) => ({
-    thumb: (await getImage({ src: p, width: 260, format: 'webp' })).src,
-    full: (await getImage({ src: p, width: 1600, format: 'webp' })).src,
+  pics.map(async (p) => ({
+    ...p,
+    ratio: Math.min(1.8, Math.max(0.6, p.src.width / p.src.height)),
+    thumb: (await getImage({ src: p.src, width: 360, format: 'webp' })).src,
+    full: (await getImage({ src: p.src, width: Math.min(1600, p.src.width), format: 'webp' })).src,
   })),
 );
 
-// Spread the tiles evenly over the sphere (Fibonacci lattice). Few photos are
-// repeated so the sphere always looks full.
-const count = sized.length ? Math.min(Math.max(sized.length, 46), 120) : 0;
+// Spread the pictures evenly over the sphere (Fibonacci lattice). They repeat
+// until the sphere looks full, once in each half.
+const count = sized.length ? sized.length * Math.max(1, Math.ceil(44 / sized.length)) : 0;
 const golden = 180 * (3 - Math.sqrt(5));
 const tiles = Array.from({ length: count }, (_, i) => {
+  const pic = sized[i % sized.length];
   const y = 1 - (2 * (i + 0.5)) / count;
   return {
-    ...sized[i % sized.length],
+    ...pic,
     lat: ((Math.asin(y) * 180) / Math.PI).toFixed(2),
     lon: ((i * golden) % 360).toFixed(2),
   };
 });
+// how large a tile can be, as a share of the sphere's radius
+const tile = Math.sqrt((4 * Math.PI) / Math.max(count, 1)) * 0.86;
 ---
 
-<dialog class="gal darkroom" id="gallery" aria-label="Gallery">
-  <div class="gal-top">
-    <p class="label">Gallery · drag to spin · click a photo</p>
-    <button type="button" class="label gal-x" data-gal-close>Close ✕</button>
-  </div>
-  <div class="gal-stage">
-    <div class="gal-ball">
-      {
-        tiles.map((t) => (
-          <button type="button" class="gal-tile" data-full={t.full} style={`--lat:${t.lat}deg;--lon:${t.lon}deg`} aria-label="Open photo">
-            <img src={t.thumb} alt="" loading="lazy" decoding="async" draggable="false" />
-          </button>
-        ))
-      }
-    </div>
-  </div>
-  <figure class="gal-view" hidden>
-    <img alt="" />
-    <button type="button" class="label gal-back">← Back to the sphere</button>
-  </figure>
-</dialog>
+{
+  count > 0 && (
+    <section class="wrap section">
+      <div class="gal">
+        <div class="gal-text">
+          <h2 class="h-serif">Gallery</h2>
+          <p class="gal-note">
+            {own.length ? 'Builds, tests and places.' : 'Every picture from the projects, on one sphere.'} Drag to spin it, click a picture to open it.
+          </p>
+          <p class="gal-now" data-gal-now aria-hidden="true" />
+        </div>
+        <div class="gal-stage" data-gal>
+          <div class="gal-ball">
+            {tiles.map((t) => (
+              <button
+                type="button"
+                class="gal-tile"
+                data-full={t.full}
+                data-title={t.title}
+                data-caption={t.caption}
+                data-href={t.href}
+                style={`--lat:${t.lat}deg;--lon:${t.lon}deg;--ar:${t.ratio.toFixed(3)};--tile:${tile.toFixed(3)}`}
+                aria-label={t.title ? `Open picture: ${t.title}` : 'Open picture'}
+              >
+                <img src={t.thumb} alt="" loading="lazy" decoding="async" draggable="false" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <dialog class="view" data-view aria-label="Picture">
+        <div class="view-bar">
+          <p class="view-title" data-view-title />
+          <button type="button" class="label" data-view-step="-1">← Previous</button>
+          <button type="button" class="label" data-view-step="1">Next →</button>
+          <button type="button" class="label" data-view-close>Close ✕</button>
+        </div>
+        <img alt="" data-view-img />
+        <p class="view-note">
+          <span data-view-caption />
+          <a data-view-link href="#">See the project →</a>
+        </p>
+      </dialog>
+    </section>
+  )
+}
 
 <script>
-  const dlg = document.getElementById('gallery') as HTMLDialogElement | null;
-  if (dlg) {
-    const ball = dlg.querySelector<HTMLElement>('.gal-ball')!;
-    const stage = dlg.querySelector<HTMLElement>('.gal-stage')!;
-    const view = dlg.querySelector<HTMLElement>('.gal-view')!;
-    const big = view.querySelector('img')!;
+  const stage = document.querySelector<HTMLElement>('[data-gal]');
+  const view = document.querySelector<HTMLDialogElement>('[data-view]');
+
+  if (stage && view) {
+    const ball = stage.querySelector<HTMLElement>('.gal-ball')!;
+    const now = document.querySelector<HTMLElement>('[data-gal-now]')!;
+    const tiles = [...ball.querySelectorAll<HTMLElement>('.gal-tile')];
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let rx = -12, ry = 0, vx = 0, vy = still ? 0 : 0.09;
-    let raf = 0, dragging = false, moved = 0, lx = 0, ly = 0;
+    let rx = -14;
+    let ry = 20;
+    let vx = 0;
+    let vy = 0;
+    let goal: { rx: number; ry: number } | null = null;
+    let raf = 0;
+    let visible = false;
+    let seen = false;
+    let dragging = false;
+    let moved = 0;
+    let lx = 0;
+    let ly = 0;
 
-    const paint = () => {
-      ball.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    // each picture's direction, to tell which one faces the reader
+    const rad = Math.PI / 180;
+    const dirs = tiles.map((t) => {
+      const lon = parseFloat(t.style.getPropertyValue('--lon')) * rad;
+      const lat = parseFloat(t.style.getPropertyValue('--lat')) * rad;
+      return [Math.cos(lat) * Math.sin(lon), -Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+    });
+    let hovered: HTMLElement | null = null;
+    const name = () => {
+      let best = hovered;
+      if (!best) {
+        const [a, b] = [ry * rad, rx * rad];
+        let top = -2;
+        dirs.forEach(([x, y, z], i) => {
+          const front = y * Math.sin(b) + (z * Math.cos(a) - x * Math.sin(a)) * Math.cos(b);
+          if (front > top) {
+            top = front;
+            best = tiles[i];
+          }
+        });
+      }
+      const text = best?.dataset.title ?? '';
+      if (now.textContent !== text) now.textContent = text;
     };
+
+    const clamp = (n: number) => Math.max(-65, Math.min(65, n));
     const tick = () => {
-      if (!dragging) {
+      raf = 0;
+      if (goal) {
+        rx += (goal.rx - rx) * 0.14;
+        ry += (goal.ry - ry) * 0.14;
+        if (Math.abs(goal.rx - rx) + Math.abs(goal.ry - ry) < 0.1) goal = null;
+      } else if (!dragging) {
         ry += vy;
-        rx += vx;
+        rx = clamp(rx + vx);
+        vy *= 0.965;
         vx *= 0.94;
-        if (!still) vy += (0.09 - vy) * 0.02; // ease back to the idle spin
-        rx = Math.max(-60, Math.min(60, rx));
       }
-      paint();
-      raf = requestAnimationFrame(tick);
+      ball.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      name();
+      if (visible && (goal || dragging || Math.abs(vy) + Math.abs(vx) > 0.01)) raf = requestAnimationFrame(tick);
     };
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    wake();
 
-    const open = () => {
-      if (dlg.open) return;
-      dlg.showModal();
-      document.documentElement.classList.add('gal-on');
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(tick);
-    };
-    const shut = () => {
-      if (!view.hidden) return closeView();
-      dlg.close();
-    };
-    const closeView = () => {
-      view.hidden = true;
-      big.removeAttribute('src');
-    };
+    new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible && !seen && !still) {
+          seen = true;
+          vy = 2.4;
+        }
+        if (visible) wake();
+      },
+      { threshold: 0.25 },
+    ).observe(stage);
 
-    dlg.addEventListener('close', () => {
-      cancelAnimationFrame(raf);
-      closeView();
-      document.documentElement.classList.remove('gal-on');
-    });
-    // Esc closes the big photo first, then the gallery.
-    dlg.addEventListener('cancel', (e) => {
-      if (!view.hidden) {
-        e.preventDefault();
-        closeView();
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('[data-gallery-open]')) open();
-    });
-    dlg.querySelector('[data-gal-close]')!.addEventListener('click', () => dlg.close());
-    view.addEventListener('click', closeView);
+    // it turns a little as the page moves past
+    let sy = scrollY;
+    addEventListener(
+      'scroll',
+      () => {
+        const d = scrollY - sy;
+        sy = scrollY;
+        if (!visible || still || dragging || goal) return;
+        vy = Math.max(-3, Math.min(3, vy + d * 0.006));
+        wake();
+      },
+      { passive: true },
+    );
 
     stage.addEventListener('pointerdown', (e) => {
       dragging = true;
+      goal = null;
       moved = 0;
       lx = e.clientX;
       ly = e.clientY;
       vx = vy = 0;
+      wake();
     });
-    window.addEventListener('pointermove', (e) => {
+    addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const dx = e.clientX - lx, dy = e.clientY - ly;
+      const dx = e.clientX - lx;
+      const dy = e.clientY - ly;
       lx = e.clientX;
       ly = e.clientY;
       moved += Math.abs(dx) + Math.abs(dy);
-      vy = dx * 0.25;
-      vx = -dy * 0.25;
+      vy = dx * 0.24;
+      vx = -dy * 0.24;
       ry += vy;
-      rx = Math.max(-60, Math.min(60, rx + vx));
+      rx = clamp(rx + vx);
     });
-    window.addEventListener('pointerup', () => {
-      dragging = false;
+    const drop = () => (dragging = false);
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+
+    const hover = (el: Element | null) => {
+      hovered = el?.closest<HTMLElement>('.gal-tile') ?? null;
+      name();
+    };
+    ball.addEventListener('pointerover', (e) => hover(e.target as Element));
+    ball.addEventListener('pointerout', () => hover(null));
+
+    // tabbing to a picture turns it to the front
+    ball.addEventListener('focusin', (e) => {
+      const t = (e.target as Element).closest<HTMLElement>('.gal-tile');
+      if (!t || !t.matches(':focus-visible')) return;
+      const lon = parseFloat(t.style.getPropertyValue('--lon'));
+      const lat = parseFloat(t.style.getPropertyValue('--lat'));
+      const turn = Math.round((ry + lon) / 360) * 360 - lon;
+      goal = { rx: clamp(-lat), ry: turn };
+      vx = vy = 0;
+      wake();
     });
+
+    /* ── one picture, large ── */
+    const $ = <T extends HTMLElement>(k: string) => view.querySelector<T>(`[data-view-${k}]`)!;
+    const img = $<HTMLImageElement>('img');
+    const link = $<HTMLAnchorElement>('link');
+    // in reading order, each picture once
+    const list = [...new Map(tiles.map((t) => [t.dataset.full, t])).values()];
+    let at = 0;
+
+    const show = (i: number) => {
+      at = (i + list.length) % list.length;
+      const d = list[at].dataset;
+      img.src = d.full ?? '';
+      img.alt = d.caption || d.title || '';
+      $('title').textContent = d.title ?? '';
+      $('caption').textContent = d.caption ?? '';
+      link.hidden = !d.href;
+      if (d.href) link.href = d.href;
+    };
 
     ball.addEventListener('click', (e) => {
-      const tile = (e.target as Element).closest<HTMLElement>('.gal-tile');
-      if (!tile || moved > 6) return;
-      big.src = tile.dataset.full ?? '';
-      view.hidden = false;
+      const t = (e.target as Element).closest<HTMLElement>('.gal-tile');
+      if (!t || moved > 6) return;
+      show(list.findIndex((q) => q.dataset.full === t.dataset.full));
+      view.showModal();
     });
-
-    dlg.addEventListener('click', (e) => {
-      if (e.target === dlg) shut();
+    view.addEventListener('click', (e) => {
+      const el = e.target as Element;
+      const step = el.closest<HTMLElement>('[data-view-step]');
+      if (step) show(at + Number(step.dataset.viewStep));
+      else if (el === view || el.closest('[data-view-close]')) view.close();
     });
+    view.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(at + 1);
+      if (e.key === 'ArrowLeft') show(at - 1);
+    });
+    view.addEventListener('close', () => img.removeAttribute('src'));
   }
 </script>
 
 <style>
   .gal {
-    width: 100vw;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: radial-gradient(circle at 50% 55%, #10131f 0%, var(--bg) 70%);
-    color: var(--ink);
-    overflow: hidden;
-  }
-
-  .gal::backdrop {
-    background: #060607;
-  }
-
-  :global(html.gal-on) {
-    overflow: hidden;
-  }
-
-  .gal-top {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 3;
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     align-items: center;
-    gap: 16px;
-    padding: 18px var(--gutter);
+    gap: 24px 32px;
   }
 
-  .gal-x,
-  .gal-back {
-    padding: 8px 10px;
-    border: 0;
-    background: none;
-    color: var(--ink);
-    cursor: pointer;
-    box-shadow: inset 0 0 0 1px var(--rule);
+  .gal-note {
+    margin-top: 20px;
+    max-width: 22em;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--ink-2);
   }
 
-  .gal-x:hover,
-  .gal-back:hover {
-    box-shadow: inset 0 0 0 1px var(--ink);
+  .gal-now {
+    min-height: 32px;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font: 400 28px/1.15 var(--serif);
+    color: var(--blue);
   }
 
   .gal-stage {
-    --r: min(34vmin, 320px);
-    --t: min(10.5vmin, 96px);
-    position: absolute;
-    inset: 0;
+    --r: clamp(130px, 21vw, 270px);
     display: grid;
     place-items: center;
-    perspective: 1100px;
+    height: calc(var(--r) * 2.35);
+    perspective: calc(var(--r) * 4.4);
     cursor: grab;
-    touch-action: none;
+    touch-action: pan-y;
     user-select: none;
   }
 
@@ -227,59 +321,147 @@ const tiles = Array.from({ length: count }, (_, i) => {
     width: 0;
     height: 0;
     transform-style: preserve-3d;
+    transform: rotateX(-14deg) rotateY(20deg);
   }
 
+  /* every tile has the same area, whatever its shape */
   .gal-tile {
+    --w: calc(var(--r) * var(--tile) * sqrt(var(--ar)) * 0.94);
+    --h: calc(var(--w) / var(--ar));
     position: absolute;
-    left: calc(var(--t) / -2);
-    top: calc(var(--t) * -0.65);
-    width: var(--t);
-    height: calc(var(--t) * 1.3);
-    padding: 0;
-    border: 0;
-    background: #1a1d29;
-    cursor: pointer;
-    backface-visibility: hidden;
+    left: calc(var(--w) / -2);
+    top: calc(var(--h) / -2);
+    width: var(--w);
+    height: var(--h);
+    transform-style: preserve-3d;
     transform: rotateY(var(--lon)) rotateX(var(--lat)) translateZ(var(--r));
-    box-shadow: 0 0 0 1px rgb(169 182 255 / 0.18);
-    transition: box-shadow 0.3s;
   }
 
   .gal-tile img {
-    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    backface-visibility: hidden;
     pointer-events: none;
+    outline: 1px solid var(--rule);
+    transition: outline-color 0.2s;
   }
 
-  .gal-tile:hover,
+  /* the back of a print is blank paper */
+  .gal-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--bg-2);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    backface-visibility: hidden;
+    transform: rotateY(180deg);
+  }
+
+  .gal-tile:hover img,
+  .gal-tile:focus-visible img {
+    outline: 3px solid var(--blue);
+  }
+
   .gal-tile:focus-visible {
-    box-shadow: 0 0 0 2px var(--blue);
     outline: none;
   }
 
-  .gal-view {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 16px;
-    margin: 0;
-    padding: 64px var(--gutter) 32px;
-    background: rgb(6 6 7 / 0.92);
-    cursor: zoom-out;
+  .view {
+    width: min(1100px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 16px 20px 20px;
+    border: 1px solid var(--rule);
+    background-color: var(--bg);
+    background-image: var(--tex);
+    color: var(--ink);
   }
 
-  .gal-view[hidden] {
-    display: none;
+  .view::backdrop {
+    background: rgb(7 8 12 / 0.45);
   }
 
-  .gal-view img {
-    max-width: 100%;
-    max-height: calc(100dvh - 160px);
+  .view-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 16px;
+  }
+
+  .view-title {
+    flex: 1;
+    font: 400 28px/1.1 var(--serif);
+    color: var(--blue);
+  }
+
+  .view-bar button {
+    padding-block: 8px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .view-bar button:hover {
+    color: var(--blue);
+  }
+
+  .view img {
+    width: 100%;
+    height: min(62dvh, 660px);
     object-fit: contain;
+  }
+
+  .view img:not([src]) {
+    visibility: hidden;
+  }
+
+  .view-note {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 32px;
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  .view-note a {
+    flex: none;
+    color: var(--blue);
+  }
+
+  @media (max-width: 900px) {
+    .gal {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gal-stage {
+      --r: clamp(130px, 38vw, 260px);
+    }
+
+    .gal-now {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .view-bar {
+      flex-wrap: wrap;
+      gap: 4px 20px;
+    }
+
+    .view-title {
+      flex: 1 0 100%;
+    }
+
+    .view img {
+      height: auto;
+      max-height: 50dvh;
+    }
+
+    .view-note {
+      flex-direction: column;
+    }
   }
 </style>

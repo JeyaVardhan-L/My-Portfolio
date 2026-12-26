@@ -1,0 +1,43 @@
+---
+// A short silent clip with its first frame as the still picture.
+interface Props {
+  src: string;
+  poster: ImageMetadata;
+  label: string;
+}
+
+const { src, poster, label } = Astro.props;
+---
+
+<div class="clip" data-clip tabindex="-1">
+  <video muted loop playsinline preload="none" poster={poster.src} width={poster.width} height={poster.height} aria-label={label}>
+    <source src={src} type="video/mp4" />
+  </video>
+  <button type="button" class="label clip-btn" data-clip-btn>Play</button>
+</div>
+
+<style>
+  .clip {
+    position: relative;
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+
+  .clip video {
+    width: 100%;
+    height: auto;
+  }
+
+  .clip-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 8px 12px;
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+
+  .clip-btn:hover {
+    color: var(--blue);
+  }
+</style>

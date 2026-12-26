@@ -16,6 +16,10 @@ specs:
   - { label: "False alarms", value: "0.046% in quiet control regions" }
   - { label: "Source estimate", value: "5.9 km median error, one simulated jammer" }
   - { label: "Data", value: "12 days of public ADS-B archives" }
+home:
+  figure: jam-map
+  caption: "Real data from 15 June 2025. The bigger the dot, the more aircraft there reported a bad position."
+  stat: { value: "4 of 4", label: "documented incidents found, out of the ones my 12 days of data cover" }
 ---
 
 Every airliner broadcasts how much it trusts its own satellite position. When many aircraft in one area report poor accuracy at the same time, something is probably interfering with the signal. This project turns a day of those broadcasts into a map.

@@ -3,6 +3,8 @@ title: "Can a 3D LiDAR Pipeline Meet a 10Hz Hard Deadline on Low-Power Compute?"
 summary: "An empirical investigation into real-time LiDAR odometry feasibility: benchmarking point-cloud filtering, KD-tree ICP registration, and latency distributions against 100ms physical sensor deadlines on the Oxford Newer College dataset."
 date: 2026-11-08
 tags: ["Robotics"]
+hook: "Can a small computer keep up with a LiDAR?"
+figure: scan
 ---
 
 In autonomous robotics and unmanned aerial vehicle (UAV) systems, spatial localization is often driven by 3D LiDAR sensors. Sensors such as the Ouster OS1 or Velodyne VLP-16 spin at a mechanical frequency of 10Hz, firing laser pulses to deliver a fresh point cloud every 100 milliseconds.

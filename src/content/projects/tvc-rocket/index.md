@@ -17,6 +17,11 @@ specs:
   - { label: "Best controller", value: "PID, 88.9% of 1,400 simulated flights" }
   - { label: "Flight code", value: "C for a Teensy 4.1, no dynamic memory" }
   - { label: "Vehicle", value: "RK-1, 1.11 kg from CAD" }
+home:
+  picture: ./home.png
+  clip: ./clip.jpg
+  caption: "Simulation, not footage. The same 1 N push on three controllers: two land, the learned one comes down too hard."
+  stat: { value: "88.9%", label: "of 1,400 simulated flights hovered and landed with the best controller" }
 ---
 
 RK-1 has no fins and no wings. It stands on the thrust of two contra-rotating propellers and stays upright only because the program keeps aiming that thrust, 100 times a second.

@@ -16,6 +16,10 @@ specs:
   - { label: "Sensor", value: "MPU6050 over I²C, read at 100 Hz" }
   - { label: "Fusion", value: "Complementary filter, 98% gyro" }
   - { label: "Link", value: "115,200 baud, straight into the browser" }
+home:
+  clip: ./clip.jpg
+  caption: "The first bench test. I tilt the board and the model on the laptop follows."
+  stat: { value: "100", label: "sensor readings a second, turned into tilt on the chip itself" }
 ---
 
 Tilt the board and the aircraft on the screen tilts with it. An STM32 reads a motion sensor 100 times a second, works out pitch, roll and yaw on the chip, and streams them over USB. The browser reads the port directly, so there is nothing to install and no server in between.

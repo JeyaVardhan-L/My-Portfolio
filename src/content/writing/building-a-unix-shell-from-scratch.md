@@ -3,6 +3,8 @@ title: "Building a Unix Shell from Scratch in C: Processes, Pipes, and /proc Obs
 summary: "An architectural breakdown of implementing a POSIX-compliant Unix shell in C: process lifecycles, file descriptor manipulation with dup2, signal handling, terminal job control with tcsetpgrp, and parsing Linux /proc for kernel observability."
 date: 2026-09-20
 tags: ["Systems"]
+hook: "What a shell does with a pipe"
+figure: pipe
 ---
 
 When software engineers interact with operating systems, the terminal shell is frequently taken for granted. We type commands, chain pipelines with vertical bars (`|`), redirect outputs to disk with `>`, and suspend long-running jobs with `Ctrl+Z` without considering the underlying POSIX machinery making it possible.

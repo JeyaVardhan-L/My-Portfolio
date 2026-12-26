@@ -1,0 +1,180 @@
+---
+// A flat LiDAR in an unknown building. It follows the pointer, scans ten
+// times a second, and only draws the walls it has been able to see.
+---
+
+<canvas data-fig="scan" role="img" aria-label="A small scanner that follows the pointer through a floor plan and draws the walls it can see."></canvas>
+
+<script>
+  import { start, type Stage } from '../../scripts/stage';
+
+  // the plan, in a 100 by 60 grid
+  const box = (x0: number, y0: number, x1: number, y1: number) =>
+    [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]] as const;
+  const WALLS: readonly (readonly [number, number, number, number])[] = [
+    ...box(0, 0, 100, 60),
+    [38, 0, 38, 20], [38, 32, 38, 60],
+    [0, 40, 8, 40], [20, 40, 38, 40],
+    [38, 36, 54, 36], [66, 36, 100, 36],
+    [72, 0, 72, 10], [72, 22, 72, 36],
+    ...box(13, 11, 20, 18),
+    ...box(82, 46, 88, 52),
+    ...box(48, 47, 58, 51),
+    ...box(52, 8, 57, 13),
+  ];
+
+  start('scan', (s: Stage) => {
+    const marks = WALLS.map(([a, b, c, d]) => new Uint8Array(Math.max(2, Math.round(Math.hypot(c - a, d - b) / 1.6))));
+    const total = marks.reduce((n, m) => n + m.length, 0);
+    const bot = { x: 27, y: 27, a: 0 };
+    const goal = { x: 27, y: 27 };
+    let points = new Map<number, [number, number]>();
+    let rays: [number, number][] = [];
+    let clock = 0;
+    let quiet = 0;
+    let finished = 0;
+    let path: [number, number][] = [];
+
+    const scan = () => {
+      const count = 150;
+      const off = Math.random();
+      rays = [];
+      for (let i = 0; i < count; i++) {
+        const a = ((i + off) / count) * Math.PI * 2;
+        const dx = Math.cos(a);
+        const dy = Math.sin(a);
+        let best = Infinity;
+        let wall = -1;
+        let along = 0;
+        WALLS.forEach(([x0, y0, x1, y1], w) => {
+          const ex = x1 - x0;
+          const ey = y1 - y0;
+          const det = dx * ey - dy * ex;
+          if (Math.abs(det) < 1e-9) return;
+          const t = ((x0 - bot.x) * ey - (y0 - bot.y) * ex) / det;
+          const u = ((x0 - bot.x) * dy - (y0 - bot.y) * dx) / det;
+          if (t > 0 && t < best && u >= 0 && u <= 1) {
+            best = t;
+            wall = w;
+            along = u;
+          }
+        });
+        if (wall < 0) continue;
+        const d = best + (Math.random() - 0.5) * 0.45;
+        const x = bot.x + dx * d;
+        const y = bot.y + dy * d;
+        rays.push([x, y]);
+        if (points.size < 5000) points.set(Math.round(x * 2.5) * 1000 + Math.round(y * 2.5), [x, y]);
+        const m = marks[wall];
+        const k = Math.min(m.length - 1, Math.floor(along * m.length));
+        m[k] = 1;
+        if (k) m[k - 1] = 1;
+        if (k < m.length - 1) m[k + 1] = 1;
+      }
+      const seen = marks.reduce((n, m) => n + m.reduce((q, v) => q + v, 0), 0);
+      const pct = Math.floor((seen / total) * 100);
+      if (pct >= 95) {
+        if (!finished) finished = performance.now();
+        s.read('All of it mapped. Click to start over');
+      } else s.read(`Mapped ${pct}%`);
+    };
+
+    const free = (x: number, y: number) =>
+      WALLS.every(([x0, y0, x1, y1]) => {
+        const ex = x1 - x0;
+        const ey = y1 - y0;
+        const t = Math.max(0, Math.min(1, ((x - x0) * ex + (y - y0) * ey) / (ex * ex + ey * ey)));
+        return Math.hypot(x - x0 - ex * t, y - y0 - ey * t) > 1.9;
+      });
+
+    const drive = (dt: number) => {
+      const dx = goal.x - bot.x;
+      const dy = goal.y - bot.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 0.4) return false;
+      const go = Math.min(d, 46 * dt);
+      const n = Math.max(1, Math.ceil(go / 0.6));
+      const x = bot.x;
+      const y = bot.y;
+      for (let i = 0; i < n; i++) {
+        const sx = ((dx / d) * go) / n;
+        const sy = ((dy / d) * go) / n;
+        if (free(bot.x + sx, bot.y + sy)) {
+          bot.x += sx;
+          bot.y += sy;
+        } else if (free(bot.x + sx, bot.y)) bot.x += sx;
+        else if (free(bot.x, bot.y + sy)) bot.y += sy;
+      }
+      const moved = Math.hypot(bot.x - x, bot.y - y);
+      if (moved > 0.02) bot.a = Math.atan2(bot.y - y, bot.x - x);
+      return moved > 0.02;
+    };
+
+    const pad = 22;
+    const X = (x: number) => pad + (x / 100) * (s.w - pad * 2);
+    const Y = (y: number) => pad + (y / 60) * (s.h - pad * 2);
+
+    const clear = () => {
+      points = new Map();
+      marks.forEach((m) => m.fill(0));
+      finished = 0;
+      scan();
+    };
+    for (let i = 0; i < 3; i++) scan();
+
+    return {
+      seen() {
+        path = [[46, 26]]; // just far enough to show what it does
+      },
+      move() {
+        path = [];
+        goal.x = ((s.x - pad) / (s.w - pad * 2)) * 100;
+        goal.y = ((s.y - pad) / (s.h - pad * 2)) * 60;
+      },
+      tap() {
+        if (finished && performance.now() - finished > 600) clear();
+      },
+      draw(_, dt) {
+        const { ctx, ink } = s;
+        if (path.length) {
+          [goal.x, goal.y] = path[0];
+          if (Math.hypot(goal.x - bot.x, goal.y - bot.y) < 1) path.shift();
+        }
+        const moving = dt > 0 && drive(dt);
+        clock += dt;
+        if (clock >= 0.1) {
+          clock = 0;
+          quiet = moving ? 0 : quiet + 1;
+          if (!finished) scan();
+          else rays = [];
+        }
+
+        ctx.strokeStyle = ink.rule;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        rays.forEach(([x, y], i) => {
+          if (i % 3) return;
+          ctx.moveTo(X(bot.x), Y(bot.y));
+          ctx.lineTo(X(x), Y(y));
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = ink.line;
+        points.forEach(([x, y]) => ctx.fillRect(X(x) - 0.9, Y(y) - 0.9, 1.8, 1.8));
+
+        const bx = X(bot.x);
+        const by = Y(bot.y);
+        ctx.beginPath();
+        ctx.arc(bx, by, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = ink.bg;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(bot.a) * 6, by + Math.sin(bot.a) * 6);
+        ctx.stroke();
+        return moving || path.length > 0 || quiet < 6;
+      },
+    };
+  });
+</script>

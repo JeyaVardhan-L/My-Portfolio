@@ -1,0 +1,172 @@
+---
+// One pipeline, three programs. Pointing at a program shows what is left of
+// the text once that program has run.
+const log = [
+  ['GET /', 200],
+  ['GET /projects', 200],
+  ['GET /old-page', 404],
+  ['GET /about', 200],
+  ['GET /favicon.ico', 404],
+  ['GET /writing', 200],
+  ['GET /blog', 404],
+] as const;
+const left = log.filter(([, code]) => code === 404).length;
+---
+
+<div class="pipe" data-pipe data-step="3">
+  <div class="cmd">
+    <span class="ps" aria-hidden="true">$</span>
+    <button type="button" data-to="1">cat access.log</button>
+    <i aria-hidden="true">|</i>
+    <button type="button" data-to="2">grep 404</button>
+    <i aria-hidden="true">|</i>
+    <button type="button" data-to="3">wc -l</button>
+  </div>
+  <div class="out">
+    <ol>
+      {
+        log.map(([path, code]) => (
+          <li class:list={{ hit: code === 404 }}>
+            <span>{path}</span>
+            <span>{code}</span>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="sum" aria-hidden="true">{left}</p>
+  </div>
+</div>
+
+<script>
+  const SAY = ['', 'cat prints every line', 'grep keeps the lines with 404', 'wc counts what is left'];
+
+  document.querySelectorAll<HTMLElement>('[data-pipe]').forEach((el) => {
+    const out = el.closest('figure')?.querySelector('[data-read]');
+    const buttons = [...el.querySelectorAll<HTMLButtonElement>('[data-to]')];
+    const set = (n: string) => {
+      el.dataset.step = n;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === n)));
+      if (out) out.textContent = SAY[Number(n)];
+    };
+    buttons.forEach((b) => {
+      for (const type of ['click', 'focus', 'pointerenter']) b.addEventListener(type, () => set(b.dataset.to!));
+    });
+    set('3');
+  });
+</script>
+
+<style>
+  .pipe {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 20px;
+    font: 400 14px/1 var(--mono);
+    color: var(--ink);
+  }
+
+  .cmd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cmd i,
+  .ps {
+    font-style: normal;
+    color: var(--muted);
+  }
+
+  .cmd button {
+    padding: 10px 12px;
+    box-shadow: inset 0 0 0 1px var(--rule);
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .cmd button[aria-pressed='true'] {
+    background: var(--line);
+    color: var(--bg);
+  }
+
+  .out {
+    position: relative;
+    flex: 1;
+    display: grid;
+    align-items: center;
+  }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 16px 0 0;
+    display: grid;
+    gap: 14px;
+    max-width: 340px;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+  }
+
+  li.hit {
+    color: var(--line);
+    font-weight: 500;
+  }
+
+  [data-step='1'] li.hit {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  [data-step='2'] li:not(.hit),
+  [data-step='3'] li:not(.hit) {
+    opacity: 0.16;
+  }
+
+  [data-step='2'] li.hit,
+  [data-step='3'] li.hit {
+    transform: translateX(12px);
+  }
+
+  .sum {
+    position: absolute;
+    right: 8%;
+    top: 50%;
+    font: 400 clamp(112px, 13vw, 176px) / 0.8 var(--serif);
+    color: var(--line);
+    opacity: 0;
+    transform: translate(-16px, -44%);
+    transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+  }
+
+  [data-step='3'] .sum {
+    opacity: 1;
+    transform: translate(0, -44%);
+  }
+
+  @media (max-width: 720px) {
+    .pipe {
+      padding: 16px;
+      font-size: 13px;
+    }
+
+    .cmd button {
+      padding: 10px 8px;
+    }
+
+    ol {
+      max-width: 210px;
+      gap: 12px;
+    }
+
+    .sum {
+      right: 4%;
+    }
+  }
+</style>

@@ -1,0 +1,297 @@
+---
+// One of the two large projects on each side of the home page. What it shows
+// comes from the `home:` block in the project's front matter: a drawing, a
+// picture or a clip, one number, and a caption. Without that block it falls
+// back to the cover.
+import { Image } from 'astro:assets';
+import Btn from './Btn.astro';
+import Clip from './Clip.astro';
+import JamMap from './figures/JamMap.astro';
+import { clipOf, sideLabel, url, year, type Project } from '../lib/site';
+
+interface Props {
+  project: Project;
+  flip?: boolean;
+}
+
+const { project, flip = false } = Astro.props;
+const { title, summary, date, side, status, repo, demo, cover, home } = project.data;
+const href = url(`/projects/${project.id}/`);
+
+const clip = home.clip && clipOf(project.id) ? { src: clipOf(project.id), poster: home.clip } : undefined;
+// a very wide clip gets its own row under the picture
+const strip = clip && clip.poster.width / clip.poster.height > 2.6 ? clip : undefined;
+const main = strip ? undefined : clip;
+const meta = [sideLabel[side], year(date), status === 'shipped' ? '' : status].filter(Boolean).join(' · ');
+---
+
+<article class:list={['feat', { 'feat--flip': flip }]}>
+  <div class="feat-text">
+    <p class="label">{meta}</p>
+    <h3 class="feat-title"><a href={href}>{title}</a></h3>
+    <p class="feat-sum">{summary}</p>
+    {
+      home.stat && (
+        <p class="feat-stat">
+          <b>{home.stat.value}</b>
+          <span>{home.stat.label}</span>
+        </p>
+      )
+    }
+    <div class="feat-links">
+      <Btn label="See the project" href={href} />
+      {demo && <a class="label" href={demo} target="_blank" rel="noopener">Live demo ↗</a>}
+      {repo && <a class="label" href={repo} target="_blank" rel="noopener">Code ↗</a>}
+    </div>
+  </div>
+
+  <figure class="feat-pic">
+    {
+      home.figure === 'jam-map' ? (
+        <div class="feat-canvas">
+          <JamMap />
+        </div>
+      ) : home.picture ? (
+        <a class="feat-cut" href={href} tabindex="-1" aria-hidden="true">
+          <Image src={home.picture} alt="" widths={[480, 720]} sizes="(max-width: 900px) 100vw, 620px" />
+        </a>
+      ) : main ? (
+        <Clip src={main.src} poster={main.poster} label={home.caption ?? title} />
+      ) : (
+        cover && (
+          <a class="feat-cover" href={href} tabindex="-1" aria-hidden="true">
+            <Image src={cover} alt="" widths={[640, 960, 1400]} sizes="(max-width: 900px) 100vw, 720px" />
+          </a>
+        )
+      )
+    }
+    {
+      home.caption && !strip && (
+        <figcaption>
+          <span>{home.caption}</span>
+          {home.figure && <span class="feat-read" data-read />}
+        </figcaption>
+      )
+    }
+  </figure>
+
+  {
+    strip && (
+      <figure class="feat-strip">
+        <div class="feat-roll" tabindex="0" role="group" aria-label={home.caption}>
+          <Clip src={strip.src} poster={strip.poster} label={home.caption ?? title} />
+        </div>
+        <figcaption>
+          <span>{home.caption}</span>
+        </figcaption>
+      </figure>
+    )
+  }
+</article>
+
+<style>
+  .feat {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px clamp(32px, 5vw, 72px);
+    align-items: center;
+    padding-block: clamp(40px, 5vw, 72px);
+  }
+
+  .feat--flip {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .feat--flip .feat-pic {
+    order: -1;
+  }
+
+  .feat-title {
+    margin-top: 12px;
+    font: 400 clamp(44px, 5.2vw, 76px) / 0.96 var(--serif);
+    letter-spacing: -0.01em;
+    color: var(--blue);
+  }
+
+  .feat-title a {
+    text-decoration: none;
+  }
+
+  .feat-title a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+  }
+
+  .feat-sum {
+    margin-top: 20px;
+    max-width: 26em;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .feat-stat {
+    display: grid;
+    grid-template-columns: auto minmax(0, 15em);
+    justify-content: start;
+    align-items: center;
+    gap: 24px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .feat-stat b {
+    font: 400 clamp(48px, 4.6vw, 64px) / 1 var(--serif);
+    color: var(--blue);
+    white-space: nowrap;
+  }
+
+  .feat-stat span {
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  .feat-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 32px;
+  }
+
+  .feat-links > a.label {
+    padding-block: 8px;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .feat-links > a.label:hover {
+    color: var(--blue);
+  }
+
+  .feat-pic,
+  .feat-strip {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .feat-strip {
+    grid-column: 1 / -1;
+  }
+
+  .feat-strip figcaption > span {
+    max-width: none;
+  }
+
+  /* a bright simulation should not glare on the black page */
+  :global([data-side='hardware']) .feat-strip :global(video) {
+    filter: brightness(0.8);
+  }
+
+  /* a render on white: let the page's paper show through */
+  .feat-cut {
+    display: block;
+    max-width: 620px;
+    margin-inline: auto;
+  }
+
+  .feat-cut :global(img) {
+    width: 100%;
+    height: auto;
+    /* on the image itself: a mask on the parent would stop the blending */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    mix-blend-mode: multiply;
+  }
+
+  :global([data-side='hardware']) .feat-cut :global(img) {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+  }
+
+  .feat-cover {
+    display: block;
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+
+  .feat-cover :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .feat-canvas {
+    height: clamp(320px, 42vw, 560px);
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  .feat-canvas :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    cursor: none;
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 32px;
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  figcaption > span:first-child {
+    max-width: 44em;
+  }
+
+  .feat-read {
+    flex: none;
+    width: 17em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  @media (max-width: 900px) {
+    .feat,
+    .feat--flip {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    .feat .feat-pic {
+      order: 0;
+    }
+
+    .feat-cut {
+      max-width: 440px;
+    }
+
+    figcaption {
+      flex-direction: column-reverse;
+    }
+
+    .feat-read {
+      width: auto;
+      text-align: left;
+    }
+
+    .feat-roll {
+      overflow-x: auto;
+    }
+
+    .feat-roll > :global(.clip) {
+      width: 860px;
+    }
+
+    .feat-roll :global(.clip-btn) {
+      right: auto;
+      left: 12px;
+    }
+  }
+</style>

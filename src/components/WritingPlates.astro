@@ -1,0 +1,163 @@
+---
+// Recent writing on the home page: each piece with a drawing you can play
+// with (`figure:` in its front matter) and a short line (`hook:`).
+import Detect from './figures/Detect.astro';
+import Pipe from './figures/Pipe.astro';
+import Scan from './figures/Scan.astro';
+import Tilt from './figures/Tilt.astro';
+import { monthYear, readMinutes, url, type Post } from '../lib/site';
+
+interface Props {
+  items: Post[];
+}
+
+const { items } = Astro.props;
+const figures = {
+  detect: { Drawing: Detect, hint: 'Two of these are drones. Find them' },
+  tilt: { Drawing: Tilt, hint: 'Move across to tilt it. Dots are raw, the line is filtered' },
+  scan: { Drawing: Scan, hint: 'Lead the scanner through the building' },
+  pipe: { Drawing: Pipe, hint: 'Pick a program to see what it leaves' },
+};
+---
+
+<ol class="plates">
+  {
+    items.map((p) => {
+      const fig = p.data.figure && figures[p.data.figure];
+      return (
+        <li class="plate">
+          {fig && (
+            <figure>
+              <div class:list={['plate-fig', `plate-fig--${p.data.figure}`]}>
+                <fig.Drawing />
+              </div>
+              <figcaption>
+                <span>{fig.hint}</span>
+                <span class="plate-read" data-read />
+              </figcaption>
+            </figure>
+          )}
+          <a href={url(`/writing/${p.id}/`)} data-win-link data-win-title={p.data.title}>
+            <span class="plate-hook">{p.data.hook ?? p.data.title}</span>
+            {p.data.hook && <span class="plate-title">{p.data.title}</span>}
+            <span class="label">
+              {monthYear(p.data.date)} · {readMinutes(p.body)} min read
+            </span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ol>
+
+<style>
+  .plates {
+    list-style: none;
+    margin: 0;
+    padding: 40px 0 0;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 72px 32px;
+  }
+
+  /* wide, narrow, then narrow, wide */
+  .plate {
+    grid-column: span 7;
+    min-width: 0;
+  }
+
+  .plate:nth-child(4n + 2),
+  .plate:nth-child(4n + 3) {
+    grid-column: span 5;
+  }
+
+  .plate figure {
+    margin: 0;
+  }
+
+  .plate-fig {
+    height: 360px;
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  .plate-fig :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px 24px;
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .plate-read {
+    flex: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .plate a {
+    display: block;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    text-decoration: none;
+  }
+
+  .plate-hook {
+    display: block;
+    font: 400 clamp(30px, 3vw, 42px) / 1.04 var(--serif);
+    letter-spacing: -0.005em;
+    color: var(--blue);
+    text-wrap: balance;
+  }
+
+  .plate a:hover .plate-hook {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.14em;
+  }
+
+  .plate-title {
+    display: block;
+    margin-block: 10px 12px;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 900px) {
+    .plates {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 56px;
+    }
+
+    .plate:nth-child(n) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .plate-fig {
+      height: 320px;
+    }
+
+    figcaption {
+      flex-direction: column;
+    }
+
+    .plate-read {
+      text-align: left;
+    }
+  }
+</style>

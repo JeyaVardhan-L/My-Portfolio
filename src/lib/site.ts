@@ -43,6 +43,14 @@ const diagramsUrl = import.meta.glob<string>('/src/content/projects/*/diagram.sv
 export const diagramOf = (id: string) => diagramsRaw[`/src/content/projects/${id}/diagram.svg`];
 export const diagramUrlOf = (id: string) => diagramsUrl[`/src/content/projects/${id}/diagram.svg`];
 
+// A project's clip for the home page lives at src/content/projects/<slug>/clip.mp4
+const clips = import.meta.glob<string>('/src/content/projects/*/clip.mp4', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+export const clipOf = (id: string) => clips[`/src/content/projects/${id}/clip.mp4`];
+
 export const readMinutes = (body = '') =>
   Math.max(1, Math.round(body.trim().split(/\s+/).length / 230));
 

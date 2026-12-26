@@ -1,0 +1,164 @@
+---
+// The project's own result for one day, drawn in the page's ink. Each dot is
+// one hexagon of the map: position, how many aircraft were heard there, and
+// how many of them reported a bad position. The lens reads single hexagons.
+// Data: src/content/projects/gnss-jamming/day.json
+---
+
+<canvas data-fig="jam-map" role="img" aria-label="Map of Europe and the Middle East on 15 June 2025. Large dots mark areas where many aircraft reported a poor satellite position."></canvas>
+
+<script>
+  import { start, type Stage } from '../../scripts/stage';
+
+  const CITIES: [string, number, number][] = [
+    ['Istanbul', 29, 41],
+    ['Tehran', 51.4, 35.7],
+    ['London', -0.1, 51.5],
+    ['Moscow', 37.6, 55.8],
+    ['Rome', 12.5, 41.9],
+    ['Dubai', 55.3, 25.3],
+  ];
+
+  if (document.querySelector('canvas[data-fig="jam-map"]')) {
+    import('../../content/projects/gnss-jamming/day.json').then(({ default: day }) => {
+      const cells: { lon: number; lat: number; state: number; n: number; bad: number }[] = [];
+      for (let i = 0; i < day.cells.length; i += 5) {
+        const [lon, lat, state, n, bad] = day.cells.slice(i, i + 5);
+        cells.push({ lon: lon / 10, lat: lat / 10, state, n, bad });
+      }
+
+      // the worst patch, where the lens rests until someone moves it
+      const red = cells.filter((c) => c.state === 3);
+      let home = red[0];
+      let most = -1;
+      for (const a of red) {
+        if (a.lat > 50 || a.lat < 30) continue; // keep the whole lens inside the picture
+        const near = red.reduce((k, b) => k + (Math.abs(a.lon - b.lon) < 2.4 && Math.abs(a.lat - b.lat) < 1.8 ? 1 : 0), 0);
+        const score = near * Math.log(a.n);
+        if (score > most) {
+          most = score;
+          home = a;
+        }
+      }
+
+      start('jam-map', (s: Stage) => {
+        const squash = Math.cos((43 * Math.PI) / 180);
+        const base = document.createElement('canvas');
+        let k = 1;
+        const X = (lon: number) => s.w / 2 + (lon - 25) * squash * k;
+        const Y = (lat: number) => s.h / 2 - (lat - 43.5) * k;
+        const SIZE = [0.1, 0.17, 0.28, 0.46];
+        const SHADE = [0.45, 0.7, 0.9, 1];
+        const lens = { x: 0, y: 0, tx: 0, ty: 0, r: 80 };
+        let touched = false;
+
+        const dots = (ctx: CanvasRenderingContext2D, list: typeof cells, fx: (c: (typeof cells)[0]) => [number, number], zoom: number) => {
+          const cell = 0.36 * k * zoom;
+          for (let state = 0; state < 4; state++) {
+            ctx.globalAlpha = SHADE[state];
+            ctx.beginPath();
+            const r = Math.max(0.45, cell * SIZE[state]);
+            for (const c of list) {
+              if (c.state !== state) continue;
+              const [x, y] = fx(c);
+              ctx.moveTo(x + r, y);
+              ctx.arc(x, y, r, 0, Math.PI * 2);
+            }
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        };
+
+        const say = () => {
+          const lon = (lens.x - s.w / 2) / (squash * k) + 25;
+          const lat = 43.5 - (lens.y - s.h / 2) / k;
+          let best = null as (typeof cells)[0] | null;
+          let bd = 0.35;
+          for (const c of cells) {
+            const d = ((c.lon - lon) * squash) ** 2 + (c.lat - lat) ** 2;
+            if (d < bd) {
+              bd = d;
+              best = c;
+            }
+          }
+          s.read(
+            !best
+              ? 'No aircraft heard here'
+              : best.state === 0
+                ? 'Too few aircraft to judge'
+                : `${best.bad}% of ${best.n} aircraft had a bad position`,
+          );
+        };
+
+        return {
+          resize() {
+            k = Math.max(s.w / (76 * squash), s.h / 43);
+            const d = Math.min(2, devicePixelRatio || 1);
+            base.width = s.w * d;
+            base.height = s.h * d;
+            const c = base.getContext('2d')!;
+            c.scale(d, d);
+            c.fillStyle = s.ink.line;
+            dots(c, cells, (q) => [X(q.lon), Y(q.lat)], 1);
+            c.font = `400 11px ${s.ink.mono}`;
+            c.textBaseline = 'middle';
+            c.lineJoin = 'round';
+            for (const [name, lon, lat] of CITIES.slice(0, s.w > 520 ? 6 : 2)) {
+              const x = X(lon);
+              const y = Y(lat);
+              c.strokeStyle = s.ink.bg;
+              c.lineWidth = 5;
+              c.strokeText(name, x + 7, y);
+              c.fillStyle = s.ink.ink;
+              c.fillText(name, x + 7, y);
+              c.fillRect(x - 2, y - 2, 4, 4);
+            }
+            lens.r = Math.max(56, Math.min(92, s.w * 0.13));
+            if (!touched) {
+              lens.x = lens.tx = X(home.lon);
+              lens.y = lens.ty = Y(home.lat);
+            }
+            say();
+          },
+          seen() {
+            if (touched) return;
+            lens.x = s.w * 0.2;
+            lens.y = s.h * 0.7;
+          },
+          move() {
+            touched = true;
+            lens.tx = s.x;
+            lens.ty = s.y;
+          },
+          draw(_, dt) {
+            const { ctx, ink } = s;
+            const go = Math.min(1, dt * (touched ? 16 : 3.2));
+            lens.x += (lens.tx - lens.x) * go;
+            lens.y += (lens.ty - lens.y) * go;
+            say();
+            ctx.drawImage(base, 0, 0, s.w, s.h);
+
+            const zoom = 2.7;
+            const reach = lens.r / zoom + 4;
+            const near = cells.filter((c) => Math.abs(X(c.lon) - lens.x) < reach && Math.abs(Y(c.lat) - lens.y) < reach);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
+            ctx.fillStyle = ink.bg;
+            ctx.fill();
+            ctx.clip();
+            ctx.fillStyle = ink.line;
+            dots(ctx, near, (c) => [lens.x + (X(c.lon) - lens.x) * zoom, lens.y + (Y(c.lat) - lens.y) * zoom], zoom);
+            ctx.restore();
+            ctx.strokeStyle = ink.line;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
+            ctx.stroke();
+            return Math.hypot(lens.tx - lens.x, lens.ty - lens.y) > 0.3;
+          },
+        };
+      });
+    });
+  }
+</script>

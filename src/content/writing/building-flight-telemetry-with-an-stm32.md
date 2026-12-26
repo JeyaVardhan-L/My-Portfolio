@@ -3,6 +3,8 @@ title: "Bare-Metal Sensor Fusion on STM32: From IMU Registers to Browser 3D Tele
 summary: "Building a live flight telemetry pipeline: configuring MPU6050 sensor ranges on an STM32 Blue Pill, integrating gyro rates for 3D attitude, bypassing missing adapters with a hijacked Arduino Uno USB-UART bridge, and streaming real-time orientation into Three.js via the Web Serial API."
 date: 2026-11-11
 tags: ["Embedded"]
+hook: "Tilt a board, move a model"
+figure: tilt
 ---
 
 When developing flight controllers and robotic gimbals, acquiring real-time spatial attitude—pitch, roll, and yaw—is a foundational requirement. Many hobby projects rely on bulky desktop Python scripts or intermediary native software to visualize telemetry.

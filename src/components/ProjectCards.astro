@@ -1,0 +1,81 @@
+---
+// The rest of the projects on the home page, as pictures.
+import { Image } from 'astro:assets';
+import { sideShort, url, year, type Project } from '../lib/site';
+
+interface Props {
+  items: Project[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="cards">
+  {
+    items.map((p) => (
+      <li>
+        <a href={url(`/projects/${p.id}/`)}>
+          <span class="card-pic">
+            {p.data.cover && <Image src={p.data.cover} alt="" widths={[400, 720]} sizes="(max-width: 640px) 100vw, 400px" />}
+          </span>
+          <span class="card-title">{p.data.title}</span>
+          <span class="card-sum">{p.data.summary}</span>
+          <span class="label">
+            {sideShort[p.data.side]} · {year(p.data.date)}
+            {p.data.status === 'in progress' && ' · In progress'}
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 24px 1px 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 48px 32px;
+  }
+
+  .cards a {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+  }
+
+  .card-pic {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--bg-2);
+    box-shadow: 0 0 0 1px var(--rule);
+    transition: box-shadow 0.25s;
+  }
+
+  .card-pic :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .cards a:hover .card-pic {
+    box-shadow: 0 0 0 2px var(--blue);
+  }
+
+  .card-title {
+    margin-top: 16px;
+    font: 400 28px/1.1 var(--serif);
+    color: var(--blue);
+  }
+
+  .card-sum {
+    margin-block: 8px 12px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+</style>

@@ -3,6 +3,8 @@ title: "Mitigating Avian False Alarms in Airspace Surveillance with YOLO11"
 summary: "Training Ultralytics YOLO11s on 8,888 aerial images with 15,018 annotations across Aircrafts, Birds, and Drones, achieving 90.0% mAP@50, integrated with a real-time 2D tactical polar radar display."
 date: 2026-11-12
 tags: ["Vision"]
+hook: "Bird or drone?"
+figure: detect
 ---
 
 In modern perimeter defense, critical infrastructure monitoring, and airport ground surveillance, unauthorized drones (Unmanned Aerial Systems or UAS) present significant security and operational hazards. Automated optical cameras are widely deployed to detect incoming aerial objects.
