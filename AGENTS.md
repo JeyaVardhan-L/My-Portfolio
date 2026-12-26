@@ -22,13 +22,14 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Its cover | `src/content/projects/<slug>/cover.png` or `cover.jpg` (a real photo, screenshot or render from the project) |
 | Its diagram | `src/content/projects/<slug>/diagram.svg` (optional, animated, shown as "Fig. 1") |
 | Its extra images | same folder, listed under `gallery:` |
+| Its model (hardware: the thing itself, at the top of its page) | `model.png` in the same folder, under `model:` |
 | A blog post | `src/content/blog/<slug>.md` |
 | Its picture | `src/assets/blog/<slug>.jpg` (or .png, .webp) |
 | Blog home page picture | `src/assets/blog/desk.jpg` |
 | Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
 | "About me" at the top of the home page | `src/content/about.md` |
 | The drawing of Jeya beside it | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right) |
-| Projects page picture | `src/assets/projects/home.jpg` |
+| Projects page pictures, one per tab | `src/assets/projects/`: `home.jpg` (all), `users.jpg` + `users.mp4` (real users), `hardware.jpg`, `software.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
@@ -51,8 +52,9 @@ changes: edit Markdown, images and `src/site.ts` only.
 3. Cover image: Jeya supplies the real picture. Save it as `cover.png` (or .jpg,
    updating `cover:`) in the folder and resize it to 1600×1000 if needed. Until
    then, keep the placeholder cover. Never invent screenshots or mock-ups.
-4. Write the body from Jeya's notes (see Voice). Keep the template's sections
-   only where there is something real to say.
+4. Write a short brief from Jeya's notes (see Voice): two short paragraphs,
+   about 60 words, saying what it is and where it stands. No headings, lists or
+   tables. The project's own site and repository do the explaining.
 5. `npm run check`, then commit as `Add project: <title>` and push to `main`.
 
 ### Project fields
@@ -64,13 +66,15 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `date` | yes | `YYYY-MM-DD`. Start or ship date |
 | `side` | yes | `software`, `hardware` or `both` |
 | `featured` | no | `true` makes it one of the large projects on the home page (first 3 by `order`) |
+| `realUsers` | no | `true` when people other than Jeya use it. It shows under "real users" on the projects page |
 | `order` | no | Position, lower first, across the whole site. Default 100 |
 | `status` | no | `shipped` (default), `in progress`, `archived` |
 | `tags` | no | Languages, boards, frameworks |
 | `repo`, `demo` | no | Full URLs. `demo` is the project's live site |
 | `cover` | no | `./cover.png` |
 | `gallery` | no | `- { src: ./file.png, caption: "..." }` entries |
-| `specs` | no | 3–5 `{ label, value }` facts. Only numbers Jeya gave you or the repo shows |
+| `specs` | no | 3 `{ label, value }` facts. Only numbers Jeya gave you or the repo shows |
+| `model` | no | `{ src: ./model.png, alt: "..." }`: the thing on a clear background, shown with no frame. Add `onWhite: true` for a render on white |
 | `home` | no | How it looks when it is one of the large home page projects (below) |
 | `draft` | no | `true` hides it |
 
@@ -86,6 +90,15 @@ is shown. Every field is optional:
 - `figure`: a drawing from `src/components/figures/` (only `jam-map` so far).
 - `stat`: `{ value, label }`, one number from the project's own results.
 - `caption`: say it when something is a simulation.
+
+### Pictures
+
+- Software: `cover` is the home screen of the project's site or app. Where the
+  site opens on text, use its best live figure.
+- Hardware: `cover` is a picture of the model on white, and `model` is the same
+  thing cut out. Capture them from the project's own 3D viewer or CAD.
+- A project page shows one thing under the words: the first `gallery` image, or
+  if there is none, `diagram.svg`.
 
 ### Which side
 
@@ -177,6 +190,11 @@ real ones. Commit as `Add inspiration`.
   mode.
 - There is no About page: "about me" is at the top of the home page, and
   `/about/` redirects there.
+- The projects page has four tabs hanging under its picture: all (default), real
+  users, hardware, software. Each has its own picture. `?show=hardware` opens on
+  a tab.
+- A project page is meant to be read in under a minute: cover or model, a short
+  brief, the buttons, three facts and one picture.
 - Home shows three large projects, kept compact; the rest open as pictures
   with "Show more", and a button leads to `/projects/`.
 - Home only introduces the blog: one sentence, a button to `/blog/` and a strip
@@ -191,12 +209,15 @@ real ones. Commit as `Add inspiration`.
   view), not in a loop. Clips play only on screen and have a pause button.
   With reduced motion on, nothing moves by itself.
 - At the top of the home page the name and "about me" are on the left and the
-  drawing is on the right; on phones they stack in that order. This follows a
-  sketch Jeya made.
+  drawing is on the right, close together and centred as a pair; on phones
+  they stack in that order. This follows a sketch Jeya made.
 - The drawing beside "About me" plays its 5 second clip once when it comes
   into view, and again on hover or tap. It never loops, and it is not used on
   the opening screen or the link preview.
-- Buttons are the white label cell with the cobalt `/` square (`Btn.astro`).
+- Buttons are the white label cell with a cobalt square holding an arrow drawn
+  in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
+  links that leave the site. The header underlines the current page with the
+  same pen line. No "/" marks: Jeya asked for them to go.
 
 ## Don't
 

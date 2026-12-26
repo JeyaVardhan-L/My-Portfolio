@@ -19,10 +19,15 @@ const projects = defineCollection({
       featured: z.boolean().default(false),
       order: z.number().default(100),
       status: z.enum(['shipped', 'in progress', 'archived']).default('shipped'),
+      // people other than me use it: it shows under "real users" on the projects page
+      realUsers: z.boolean().default(false),
       tags: z.array(z.string()).default([]),
       repo: z.url().optional(),
       demo: z.url().optional(),
       cover: image().optional(),
+      // a picture of the thing itself, set straight onto the paper at the top of
+      // its page. onWhite: it was rendered on white, so blend the white away
+      model: z.object({ src: image(), alt: z.string(), onWhite: z.boolean().default(false) }).optional(),
       gallery: z.array(z.object({ src: image(), caption: z.string().default('') })).default([]),
       specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
       // How the project looks as one of the two large ones on the home page.

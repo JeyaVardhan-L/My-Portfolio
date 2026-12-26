@@ -40,7 +40,7 @@ const meta = [sideLabel[side], year(date), status === 'shipped' ? '' : status].f
     }
     <div class="feat-links">
       <Btn label="See the project" href={href} />
-      {demo && <a class="label" href={demo} target="_blank" rel="noopener">Live demo ↗</a>}
+      {demo && <a class="label" href={demo} target="_blank" rel="noopener">{repo ? 'Live demo' : 'Website'} ↗</a>}
       {repo && <a class="label" href={repo} target="_blank" rel="noopener">Code ↗</a>}
     </div>
   </div>

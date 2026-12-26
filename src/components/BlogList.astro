@@ -17,6 +17,8 @@ export interface Row {
   stamp?: [string | number, string | number];
   note?: string;
   repo?: string;
+  /** words a page can filter the list by */
+  tags?: string[];
 }
 
 interface Props {
@@ -30,7 +32,7 @@ const short = (d: Date) => monthYear(d).split(' ')[0].slice(0, 3);
 <ol class="bl">
   {
     items.map((p) => (
-      <li>
+      <li data-tags={p.tags?.join(' ')}>
         <a class="bl-main" href={p.href}>
           <span class="bl-pic">
             {p.image && <Image src={p.image} alt="" widths={[400, 720, 1100]} sizes="(max-width: 735px) 100vw, 390px" />}

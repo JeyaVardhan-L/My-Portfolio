@@ -8,6 +8,7 @@ title: "Short name"                    # 1–4 words. The summary carries the de
 summary: "One plain sentence: what it is and what it does."
 date: 2026-01-31                       # when you started or shipped it (YYYY-MM-DD)
 side: software                         # software | hardware | both  (see AGENTS.md)
+# realUsers: true                      # people other than you use it
 featured: false                        # true = one of the large ones on the home page
 order: 100                             # lower = earlier, across the whole site
 status: shipped                        # shipped | in progress | archived
@@ -17,16 +18,10 @@ repo: "https://github.com/JeyaVardhan-L/<repo>"
 cover: ./cover.png                     # remove this line if there is no picture
 # gallery:
 #   - { src: ./photo-1.jpg, caption: "What the photo shows." }
-specs:                                 # 3–5 facts that are true and checkable
+specs:                                 # 3 facts that are true and checkable
   - { label: "Label", value: "Value" }
 ---
 
-What the project is, in two or three sentences. Why it exists.
+What it is, in two short sentences.
 
-## How it works
-
-The interesting part.
-
-## What went wrong
-
-The bug or limit that taught you something.
+Where it stands: what works, and what does not yet.

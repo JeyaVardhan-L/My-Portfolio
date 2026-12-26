@@ -1,14 +1,70 @@
 ---
+import { Image } from 'astro:assets';
 import Blog from '../../layouts/Blog.astro';
 import BlogList from '../../components/BlogList.astro';
+import Clip from '../../components/Clip.astro';
 import Poster from '../../components/Poster.astro';
-import picture from '../../assets/projects/home.jpg';
+import jet from '../../assets/projects/home.jpg';
+import cafe from '../../assets/projects/users.jpg';
+import cafeClip from '../../assets/projects/users.mp4?url';
+import sky from '../../assets/projects/hardware.jpg';
+import pane from '../../assets/projects/software.jpg';
 import { coloursOf } from '../../lib/blog';
-import { getProjects, monthYear, sideLabel, url, year } from '../../lib/site';
+import { getProjects, monthYear, pad, sideLabel, url, year, type Project } from '../../lib/site';
 import { SITE } from '../../site';
 
 const projects = await getProjects();
-const open = projects.filter((p) => p.data.status === 'in progress').length;
+
+// The tabs under the picture. Each has its own picture, and its own choice of projects.
+const views = [
+  {
+    key: 'all',
+    label: 'all',
+    has: (_: Project) => true,
+    picture: jet,
+    file: 'home',
+    alt: 'A fighter jet flying low over grassland under an orange sunset sky',
+  },
+  {
+    key: 'users',
+    label: 'real users',
+    has: (p: Project) => p.data.realUsers,
+    picture: cafe,
+    clip: cafeClip,
+    file: 'users',
+    alt: 'Pixel art of a small café under a tree, with two cats by the door',
+  },
+  {
+    key: 'hardware',
+    label: 'hardware',
+    has: (p: Project) => p.data.side !== 'software',
+    picture: sky,
+    file: 'hardware',
+    alt: 'White clouds in a deep blue sky, seen up through the trees',
+  },
+  {
+    key: 'software',
+    label: 'software',
+    has: (p: Project) => p.data.side !== 'hardware',
+    picture: pane,
+    file: 'software',
+    alt: 'A green garden seen through an open wooden window',
+  },
+];
+
+const tabs = await Promise.all(
+  views.map(async (v) => {
+    const mine = projects.filter(v.has);
+    return {
+      ...v,
+      count: mine.length,
+      open: mine.filter((p) => p.data.status === 'in progress').length,
+      colours: await coloursOf(`/src/assets/projects/${v.file}.jpg`),
+    };
+  }),
+);
+const [all] = tabs;
+
 const rows = projects.map((p) => ({
   href: url(`/projects/${p.id}/`),
   image: p.data.cover,
@@ -19,6 +75,7 @@ const rows = projects.map((p) => ({
   stamp: [monthYear(p.data.date).slice(0, 3).toLowerCase(), year(p.data.date)] as [string, number],
   note: [sideLabel[p.data.side], p.data.status === 'shipped' ? '' : p.data.status].filter(Boolean).join(' · '),
   repo: p.data.repo,
+  tags: views.filter((v) => v.has(p)).map((v) => v.key),
 }));
 ---
 
@@ -27,18 +84,54 @@ const rows = projects.map((p) => ({
     <Poster
       series="Projects"
       year={year(new Date(Math.max(...projects.map((p) => p.data.date.valueOf()))))}
-      picture={picture}
-      alt="A fighter jet flying low over grassland under an orange sunset sky"
+      picture={jet}
       whole
-      colours={await coloursOf('/src/assets/projects/home.jpg')}
+      colours={all.colours}
       headline="things I build"
       main
       figures={[
-        { n: projects.length, label: 'the projects' },
-        { n: open, label: 'still open' },
+        { n: all.count, label: 'the projects' },
+        { n: all.open, label: 'still open' },
       ]}
       arrow={{ href: '#list', label: 'Go to the list', down: true }}
     >
+      <Fragment slot="picture">
+        {
+          tabs.map((t, i) => (
+            <div class="view" data-view={t.key} hidden={i > 0}>
+              {t.clip ? (
+                <Clip src={t.clip} poster={t.picture} label={t.alt} />
+              ) : (
+                <Image
+                  src={t.picture}
+                  alt={t.alt}
+                  widths={[480, 736, 1100]}
+                  sizes="(max-width: 735px) 100vw, 1010px"
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={i === 0 ? 'high' : 'auto'}
+                />
+              )}
+            </div>
+          ))
+        }
+      </Fragment>
+      <div slot="under" class="tabs" role="group" aria-label="Which projects to show" data-tabs hidden>
+        {
+          tabs.map((t, i) => (
+            <button
+              type="button"
+              data-show={t.key}
+              data-count={pad(t.count)}
+              data-open={pad(t.open)}
+              data-colours={t.colours.join()}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              {t.label}
+              <small>{t.count}</small>
+            </button>
+          ))
+        }
+      </div>
       <p>Things I have built or am still working on, from servers and neural networks to rockets and robots.</p>
       <p>Pick a picture to see how it works.</p>
       <Fragment slot="foot">
@@ -46,19 +139,116 @@ const rows = projects.map((p) => ({
         <p>Code : <a href={SITE.github}>GitHub</a></p>
       </Fragment>
     </Poster>
-    <section id="list" aria-label="All projects">
+    <section id="list" aria-label="Projects">
       <BlogList items={rows} />
     </section>
   </div>
 </Blog>
 
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-tabs]');
+  if (bar) {
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>('button')];
+    const pictures = document.querySelectorAll<HTMLElement>('[data-view]');
+    const rows = document.querySelectorAll<HTMLElement>('#list li');
+    const swatches = document.querySelectorAll<HTMLElement>('.po-sw i');
+    const figures = document.querySelectorAll<HTMLElement>('.po-figs dd');
+
+    const show = (key: string | null) => {
+      const on = buttons.find((b) => b.dataset.show === key) ?? buttons[0];
+      const { show: view = 'all', count = '', open = '', colours = '' } = on.dataset;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
+      pictures.forEach((p) => (p.hidden = p.dataset.view !== view));
+      rows.forEach((li) => (li.hidden = !li.dataset.tags?.split(' ').includes(view)));
+      colours.split(',').forEach((c, i) => swatches[i] && (swatches[i].style.background = c));
+      [count, open].forEach((n, i) => figures[i] && (figures[i].textContent = n));
+      return view;
+    };
+
+    bar.hidden = false;
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        const view = show(b.dataset.show!);
+        // so a link to one tab can be shared, and Back from a project returns to it
+        history.replaceState(null, '', view === 'all' ? location.pathname : `?show=${view}`);
+      }),
+    );
+    show(new URLSearchParams(location.search).get('show'));
+  }
+</script>
+
 <style>
+  .view {
+    height: 100%;
+  }
+
+  /* the clip player sizes its video to its own shape; here it fills the frame */
+  .view[data-view] :global(.clip video) {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .view[hidden],
+  .tabs[hidden] {
+    display: none;
+  }
+
+  /* hang from the picture, lined up with the headline; no height of their own */
+  .tabs {
+    display: flex;
+    align-items: flex-start;
+    height: 0;
+    padding-left: calc(149.5 * var(--u));
+  }
+
+  .tabs button {
+    height: calc(28 * var(--u));
+    padding: 0 calc(12 * var(--u));
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 540 calc(13.2 * var(--u)) / calc(28 * var(--u)) var(--sans);
+    letter-spacing: 0.035em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tabs button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .tabs button[aria-pressed='false']:hover {
+    box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--ink);
+  }
+
+  .tabs small {
+    margin-left: 0.6em;
+    font-size: 0.82em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.65;
+  }
+
   #list {
     margin-top: calc(3 * var(--cell));
     scroll-margin-top: var(--cell);
   }
 
   @media (max-width: 735px) {
+    .tabs {
+      flex-wrap: wrap;
+      height: auto;
+      margin-inline: 3px;
+      padding-left: 0;
+    }
+
+    .tabs button {
+      height: 40px;
+      padding: 0 11px;
+      font-size: 13.5px;
+      line-height: 40px;
+    }
+
     #list {
       margin-top: 72px;
     }

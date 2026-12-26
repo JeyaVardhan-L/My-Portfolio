@@ -27,6 +27,8 @@ const og = d.cover ? (await getImage({ src: d.cover, width: 1200, format: 'jpg' 
 // a project without a cover borrows the desk picture
 const path = d.cover ? coverPathOf(entry.id)! : pictureOf('desk').path;
 const nextHref = url(`/projects/${next.id}/`);
+// one thing to look at under the words: a second picture, or else the diagram
+const shot = d.gallery[0];
 ---
 
 <Blog title={d.title} description={d.summary} image={og} article>
@@ -37,6 +39,7 @@ const nextHref = url(`/projects/${next.id}/`);
       picture={d.cover ?? pictureOf('desk').image}
       alt={d.cover ? `${d.title}, cover image` : ''}
       whole
+      cutout={d.model}
       colours={await coloursOf(path)}
       headline={d.title}
       figures={[
@@ -54,18 +57,21 @@ const nextHref = url(`/projects/${next.id}/`);
     </Poster>
 
     <div class="pj">
+      <div class="brief">
+        <Content />
+      </div>
       <div class="pj-btns">
-        {d.demo && <Btn label="Live site" href={d.demo} />}
+        {d.demo && <Btn label={d.repo ? 'Live site' : 'Visit the website'} href={d.demo} />}
         {d.repo && <Btn label="GitHub repo" href={d.repo} ghost={Boolean(d.demo)} />}
         <Btn label="All projects" href={url('/projects/')} ghost />
       </div>
       {
         d.specs.length > 0 && (
           <dl class="specs">
-            {d.specs.map((s) => (
+            {d.specs.map((spec) => (
               <div>
-                <dt>{s.label}</dt>
-                <dd>{s.value}</dd>
+                <dt>{spec.label}</dt>
+                <dd>{spec.value}</dd>
               </div>
             ))}
           </dl>
@@ -75,27 +81,21 @@ const nextHref = url(`/projects/${next.id}/`);
     </div>
 
     {
-      d.cover && hasDiagram && (
-        <figure class="pj-wide pj-fig">
-          <div class="corners">
-            <Diagram id={entry.id} />
-          </div>
-          <figcaption>Fig. 1 : how it works</figcaption>
-        </figure>
-      )
-    }
-
-    <div class="prose">
-      <Content />
-    </div>
-
-    {
-      d.gallery.map((g) => (
+      shot ? (
         <figure class="pj-wide">
-          <Image src={g.src} alt={g.caption} widths={[480, 900, 1300]} sizes="(min-width: 736px) 900px, 100vw" />
-          {g.caption && <figcaption>{g.caption}</figcaption>}
+          <Image src={shot.src} alt={shot.caption} widths={[480, 900, 1300]} sizes="(min-width: 736px) 900px, 100vw" />
+          {shot.caption && <figcaption>{shot.caption}</figcaption>}
         </figure>
-      ))
+      ) : (
+        hasDiagram && (
+          <figure class="pj-wide pj-fig">
+            <div class="corners">
+              <Diagram id={entry.id} />
+            </div>
+            <figcaption>How it works</figcaption>
+          </figure>
+        )
+      )
     }
 
     <nav class="next" aria-label="Next project">
@@ -113,10 +113,29 @@ const nextHref = url(`/projects/${next.id}/`);
     margin: calc(2 * var(--cell)) 0 0 var(--side);
   }
 
+  /* the short brief: large enough to read in one look */
+  .brief {
+    font-size: calc(17 * var(--u));
+    font-weight: 440;
+    line-height: calc(27 * var(--u));
+    letter-spacing: 0.01em;
+    text-wrap: pretty;
+  }
+
+  .brief :global(* + *) {
+    margin-top: calc(16 * var(--u));
+  }
+
+  .brief :global(a) {
+    color: inherit;
+    text-underline-offset: 0.18em;
+  }
+
   .pj-btns {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+    margin-top: calc(28 * var(--u));
   }
 
   .specs {
@@ -189,6 +208,19 @@ const nextHref = url(`/projects/${next.id}/`);
     .pj {
       width: auto;
       margin: 56px var(--side) 0;
+    }
+
+    .brief {
+      font-size: 17px;
+      line-height: 27px;
+    }
+
+    .brief :global(* + *) {
+      margin-top: 16px;
+    }
+
+    .pj-btns {
+      margin-top: 28px;
     }
 
     .specs div {

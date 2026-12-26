@@ -307,6 +307,27 @@ button {
   transition: width 0.45s var(--ease);
 }
 
+.btn > i svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.45s var(--ease);
+}
+
+.btn:hover > i svg,
+.btn:focus-visible > i svg {
+  transform: translateX(3px);
+}
+
+.btn:hover > i.pen-out svg,
+.btn:focus-visible > i.pen-out svg {
+  transform: translate(2px, -2px);
+}
+
 .btn:hover > i,
 .btn:focus-visible > i {
   width: 56px;

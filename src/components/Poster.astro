@@ -16,6 +16,8 @@ interface Props {
   alt?: string;
   /** a short silent loop; the picture is its first frame */
   clip?: string;
+  /** the thing itself with no frame, in place of the picture */
+  cutout?: { src: ImageMetadata; alt: string; onWhite: boolean };
   /** keep a 16:10 picture whole (project covers), in place of the wide strip */
   whole?: boolean;
   /** four colours from the picture, light to dark */
@@ -28,7 +30,7 @@ interface Props {
   arrow: { href: string; label: string; down?: boolean };
 }
 
-const { series, year, picture, alt = '', clip, whole = false, colours, headline, main = false, figures, arrow } = Astro.props;
+const { series, year, picture, alt = '', clip, cutout, whole = false, colours, headline, main = false, figures, arrow } = Astro.props;
 const [first, ...rest] = headline.split(' ');
 const Title = main ? 'h1' : 'p';
 ---
@@ -47,22 +49,35 @@ const Title = main ? 'h1' : 'p';
     <p class="po-small po-colour">Color{' '}<br />picture</p>
   </div>
 
-  <div class:list={['po-pic', { 'po-pic--whole': whole }]}>
-    {
-      clip ? (
-        <Clip src={clip} poster={picture} label={alt} />
-      ) : (
-        <Image
-          src={picture}
-          alt={alt}
-          widths={[480, 736, 1100, 1600, 2200]}
-          sizes="(max-width: 735px) 100vw, 1010px"
-          loading="eager"
-          fetchpriority="high"
-        />
-      )
-    }
+  <div class:list={['po-pic', { 'po-pic--whole': whole, 'po-pic--bare': cutout, 'po-pic--white': cutout?.onWhite }]}>
+    <slot name="picture">
+      {
+        cutout ? (
+          <Image
+            src={cutout.src}
+            alt={cutout.alt}
+            widths={[480, 736, 1100, 1600]}
+            sizes="(max-width: 735px) 100vw, 1010px"
+            loading="eager"
+            fetchpriority="high"
+          />
+        ) : clip ? (
+          <Clip src={clip} poster={picture} label={alt} />
+        ) : (
+          <Image
+            src={picture}
+            alt={alt}
+            widths={[480, 736, 1100, 1600, 2200]}
+            sizes="(max-width: 735px) 100vw, 1010px"
+            loading="eager"
+            fetchpriority="high"
+          />
+        )
+      }
+    </slot>
   </div>
+  {/* hangs in the space above the headline, so nothing on the poster moves */}
+  <slot name="under" />
 
   <div class="po-text">
     <Title class="po-title">
@@ -212,6 +227,27 @@ const Title = main ? 'h1' : 'p';
     height: 100%;
     object-fit: cover;
     box-shadow: none;
+  }
+
+  /* a cut-out sits on the paper itself, so the squares show around it */
+  .po-pic--bare {
+    background: none;
+  }
+
+  .po-pic.po-pic--bare :global(img) {
+    object-fit: contain;
+  }
+
+  /* rendered on white: the white drops out, as on the home page */
+  .po-pic--white :global(img) {
+    mix-blend-mode: multiply;
+    -webkit-mask-image: linear-gradient(to right, transparent 23.5%, #000 27%, #000 73%, transparent 76.5%);
+    mask-image: linear-gradient(to right, transparent 23.5%, #000 27%, #000 73%, transparent 76.5%);
+  }
+
+  :global([data-theme='dark']) .po-pic--white :global(img) {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
   }
 
   /* on the left: artists sign on the right */
