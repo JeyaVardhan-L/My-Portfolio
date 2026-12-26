@@ -23,7 +23,12 @@ const projects = defineCollection({
       realUsers: z.boolean().default(false),
       // how many use it, shown as a big number. unit: what is counted; paid: they pay for it
       users: z
-        .object({ count: z.number().int().positive(), unit: z.string().default('people'), paid: z.boolean().default(false) })
+        // count: a number, or a range in quotes such as '50–70'
+        .object({
+          count: z.union([z.number().int().positive(), z.string()]),
+          unit: z.string().default('people'),
+          paid: z.boolean().default(false),
+        })
         .optional(),
       tags: z.array(z.string()).default([]),
       repo: z.url().optional(),

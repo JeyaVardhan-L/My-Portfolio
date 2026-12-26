@@ -1,14 +1,19 @@
 ---
-// The bottom of every page: how to reach Jeya, then the small print. A value
-// left empty in src/site.ts is left out.
+// The bottom of every page: how to reach Jeya, then the small print, set on a
+// picture. With art, that is the engraving, printed as a night sea; without it
+// (blog and projects) it is a night scene that moves. The words sit straight on
+// the picture, which fades out of the page above them. A value left empty in
+// src/site.ts is left out.
 import Art from './Art.astro';
 import Btn from './Btn.astro';
 import footerArt from '../assets/art/footer.jpg';
 import { SITE } from '../site';
 import { url } from '../lib/site';
+import scene from '../assets/footer/night.mp4?url';
+import still from '../assets/footer/night.jpg';
 
 interface Props {
-  /** the engraving at the bottom */
+  /** the engraving; otherwise the night scene */
   art?: boolean;
 }
 
@@ -37,8 +42,19 @@ const pages = [
 ];
 ---
 
-<footer class="ft">
-  <section class="wrap ft-contact" id="contact" aria-labelledby="contact-h">
+<footer class:list={['ft', art ? 'ft--art' : 'ft--scene']}>
+  {art && <Art src={footerArt} variant="footer" />}
+  {
+    !art && (
+      <div class="ft-scene" data-clip aria-hidden="true">
+        <video muted loop playsinline preload="none" poster={still.src} tabindex="-1">
+          <source src={scene} type="video/mp4" />
+        </video>
+      </div>
+    )
+  }
+  <div class="wrap ft-on">
+  <section class="ft-contact" id="contact" aria-labelledby="contact-h">
     <div>
       <h2 class="ft-title" id="contact-h">Contact me</h2>
       <p class="ft-line">Have something that needs building? I'd like to hear about it.</p>
@@ -75,23 +91,116 @@ const pages = [
     </ul>
   </section>
 
-  <div class="wrap ft-base">
+  <div class="ft-base">
     <p class="ft-name"><i aria-hidden="true"></i>{SITE.name} <span lang="te">{SITE.nameTe}</span></p>
     <ul class="ft-pages">{pages.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
     <p class="ft-time">{SITE.location} · <span data-clock>--:--</span> IST</p>
   </div>
-  <div class="wrap ft-fine label">
+  <div class="ft-fine label">
     <span>© {new Date().getFullYear()} {SITE.fullName}</span>
     {art && <span>{SITE.art.footer}</span>}
   </div>
-  {art && <Art src={footerArt} variant="footer" />}
+  </div>
 </footer>
 
 <style>
   .ft {
-    margin-top: var(--gap);
-    padding-top: clamp(48px, 6vw, 88px);
-    border-top: 1px solid var(--rule);
+    --fade: clamp(120px, 15vw, 220px);
+    position: relative;
+    margin-top: clamp(24px, 4vw, 56px);
+  }
+
+  /* both pictures are dark, so both footers are set in the same light ink */
+  .ft.ft--art,
+  .ft.ft--scene {
+    --ink: #f3f1ea;
+    --ink-2: #e1e6ee;
+    --muted: #b7c4d4;
+    --rule: rgb(243 241 234 / 0.24);
+    --blue: #f3f1ea;
+    --line: #f3f1ea;
+    --cobalt: #2f3d66;
+    color: var(--ink);
+  }
+
+  .ft-on {
+    position: relative;
+    padding-top: var(--fade);
+  }
+
+  /* ── the engraving, printed as a night sea ── */
+  .ft--art {
+    --sea: #1c2649;
+  }
+
+  :global([data-theme='dark']) .ft--art {
+    --sea: #0e1326;
+  }
+
+  .ft--art :global(.art--footer) {
+    position: absolute;
+    inset: 0;
+    background: var(--sea);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  }
+
+  .ft--art :global(.art--footer .art-in) {
+    height: 100%;
+    background: none;
+    mix-blend-mode: normal;
+  }
+
+  /* faint behind the words, rising in full below them */
+  .ft--art :global(.art--footer img) {
+    object-position: 50% 100%;
+    mix-blend-mode: normal;
+    filter: grayscale(1) contrast(1.15);
+    opacity: 0.45;
+    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 82%, #000);
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 82%, #000);
+  }
+
+  .ft--art .ft-on {
+    padding-bottom: clamp(88px, 12vw, 200px);
+  }
+
+  /* the small print is the first thing to get lost in the pictures */
+  .ft-fine span {
+    color: var(--ink-2);
+  }
+
+  /* ── the night scene: the paper gives way to its sky ── */
+  .ft--scene {
+    --sky: #073451;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--sky) 12%, transparent) calc(var(--fade) * 0.25),
+      color-mix(in srgb, var(--sky) 45%, transparent) calc(var(--fade) * 0.55),
+      color-mix(in srgb, var(--sky) 82%, transparent) calc(var(--fade) * 0.8),
+      var(--sky) var(--fade)
+    );
+  }
+
+  .ft--scene .ft-on {
+    padding-bottom: clamp(200px, 22vw, 440px);
+  }
+
+  .ft-scene {
+    position: absolute;
+    inset: auto 0 0;
+    height: min(max(56.25vw, 340px), calc(100% - var(--fade) / 2));
+  }
+
+  .ft-scene video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 34%);
+    mask-image: linear-gradient(to bottom, transparent, #000 34%);
   }
 
   .ft-contact {
@@ -194,7 +303,7 @@ const pages = [
     align-items: center;
     justify-content: space-between;
     gap: 20px 40px;
-    margin-top: clamp(56px, 7vw, 104px);
+    margin-top: clamp(40px, 5vw, 72px);
   }
 
   .ft-name {
@@ -249,18 +358,6 @@ const pages = [
     font-size: 10px;
   }
 
-  .ft :global(.art--footer) {
-    margin-top: -8px;
-  }
-
-  .ft :global(.art--footer .art-in) {
-    height: clamp(200px, 30vw, 520px);
-  }
-
-  .ft :global(.art--footer img) {
-    object-position: 50% 100%;
-  }
-
   @media (max-width: 820px) {
     .ft-contact {
       grid-template-columns: minmax(0, 1fr);
@@ -272,6 +369,28 @@ const pages = [
 
     .ft-at {
       font-size: 15px;
+    }
+  }
+
+  /* small phones: the name of each way sits over it, so the email stays whole */
+  @media (max-width: 480px) {
+    .ft-ways a {
+      grid-template-columns: minmax(0, 1fr) 20px;
+      gap: 2px 12px;
+      padding-block: 10px;
+    }
+
+    .ft-ways a .label {
+      grid-column: 1;
+    }
+
+    .ft-at {
+      grid-column: 1;
+    }
+
+    .ft-ways svg {
+      grid-column: 2;
+      grid-row: 1 / span 2;
     }
   }
 </style>

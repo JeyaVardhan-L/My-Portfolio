@@ -76,7 +76,7 @@ const rows = projects.map((p) => ({
         tabs.map((t, i) => (
           <div class="view" data-view={t.key} hidden={i > 0}>
             {t.clip ? (
-              <Clip src={t.clip} poster={t.picture} label={t.alt} />
+              <Clip src={t.clip} poster={t.picture} label={t.alt} bare />
             ) : (
               <Image
                 src={t.picture}
@@ -212,9 +212,10 @@ const rows = projects.map((p) => ({
     box-shadow: none;
   }
 
-  .view :global(.clip-btn) {
-    right: auto;
-    left: 12px;
+  /* stronger than the clip player's own "height: auto", which would let the
+     video grow past the picture and cover the filters */
+  .view[data-view] :global(.clip video) {
+    height: 100%;
   }
 
   .view[hidden],

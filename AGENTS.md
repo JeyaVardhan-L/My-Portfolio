@@ -42,6 +42,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | The link preview (the card shown when the address is shared) | `public/og.png`, 1200×630 |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
+| The night scene under "Contact me" on blog and project pages | `src/assets/footer/night.mp4` (silent loop, about 1 MB) and `night.jpg` (its first frame) |
 | Colours and fonts | `src/styles/global.css` |
 | Templates to copy | `templates/project/`, `templates/blog-post.md` |
 
@@ -68,7 +69,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `side` | yes | `software`, `hardware` or `both` |
 | `featured` | no | `true` makes it one of the large projects on the home page (first 3 by `order`) |
 | `realUsers` | no | `true` when people other than Jeya use it. It shows under "real users" on the projects page |
-| `users` | no | `{ count: 17 }`, or `{ count: 3, unit: restaurants, paid: true }`: how many use it, shown large on its page, in the list and on its home card. Only a number Jeya gave you |
+| `users` | no | `{ count: 17 }`, or `{ count: 3, unit: restaurants, paid: true }`: how many use it, shown large on its page, in the list and on its home card. A range goes in quotes (`"50–70"`). Only a number Jeya gave you |
 | `order` | no | Position, lower first, across the whole site. Default 100 |
 | `status` | no | `shipped` (default), `in progress`, `archived` |
 | `tags` | no | Languages, boards, frameworks |
@@ -174,7 +175,7 @@ real ones. Commit as `Add inspiration`.
 - Light: linen `#ece9e1` paper with a woven texture (`--tex`), slate blue `#2f3d66` for headings and the
   engravings, near-black text. Dark: black `#07080c` paper with the
   same engravings printed in cobalt. The page keeps one background from top to
-  bottom: no dark or inverted bands. Only the Inspiration page is a dark room.
+  bottom: no dark or inverted bands, apart from the footer pictures. Only the Inspiration page is a dark room.
   No other colours, except inside project pictures and clips.
 - Engravings are plain black-on-white greyscale images; CSS blend modes turn
   them blue (`.art` in `src/styles/global.css`). To swap one, use a public-domain
@@ -211,7 +212,7 @@ real ones. Commit as `Add inspiration`.
   holds the measured positions; don't move them. Every post uses the same
   layout. No engravings or blue there.
 - Drawings and the sphere move when the reader moves (pointer, scroll, first
-  view), not in a loop. Clips play only on screen and have a pause button.
+  view), not in a loop. Clips play only on screen and have a pause button, except the café loop on the projects page.
   With reduced motion on, nothing moves by itself.
 - At the top of the home page the name and "about me" are on the left and the
   drawing is on the right, close together and centred as a pair; on phones
@@ -223,7 +224,11 @@ real ones. Commit as `Add inspiration`.
   drawing is wide and sits straight on the page. It never loops, and it is not
   used on the opening screen or the link preview.
 - Every page ends with "Contact me": "Book a call" first, then email, and a
-  list of every way to reach Jeya.
+  list of every way to reach Jeya. The words sit straight on the footer picture,
+  with no box or band behind them. Elsewhere the picture is the footer
+  engraving printed as a night sea (faint behind the words, stronger below). On
+  blog and project pages it is a looping night scene Jeya chose (the video in
+  `Footer.astro`). Both fade out of the page and use light text in either theme.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
   links that leave the site. The header underlines the current page with the

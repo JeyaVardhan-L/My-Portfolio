@@ -10,6 +10,7 @@ repo: "https://github.com/JeyaVardhan-L/Hackathond-discovery-database"
 demo: "https://jeyavardhan-l.github.io/Hackathond-discovery-database/"
 cover: ./cover.png
 realUsers: true
+users: { count: "50–70" }
 specs:
   - { label: "Sources", value: "Devpost, Unstop, Devfolio, MLH, Kaggle, Zindi, ETHGlobal" }
   - { label: "Refresh", value: "Every six hours" }
@@ -18,4 +19,4 @@ specs:
 
 Finding a hackathon worth entering means checking several sites. HackHub reads seven of them and keeps the events run or backed by names people recognise.
 
-You can search, filter, sort by deadline or prize, and save the ones you want to a calendar. The match is on names, so it can miss a good event.
+You can search, filter, sort by deadline or prize, and save the ones you want to a calendar. The match is on names, so it can miss a good event. The database is still being built.

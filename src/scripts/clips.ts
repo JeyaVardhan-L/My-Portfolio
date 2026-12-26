@@ -6,17 +6,17 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.querySelectorAll<HTMLElement>('[data-clip]').forEach((box) => {
   const video = box.querySelector('video');
   const btn = box.querySelector<HTMLButtonElement>('[data-clip-btn]');
-  if (!video || !btn) return;
+  if (!video) return;
   let wanted = !still;
   let visible = false;
 
-  const label = () => (btn.textContent = video.paused ? 'Play' : 'Pause');
+  const label = () => btn && (btn.textContent = video.paused ? 'Play' : 'Pause');
   const apply = () => {
     if (visible && wanted) video.play().catch(() => {});
     else video.pause();
   };
 
-  btn.addEventListener('click', () => {
+  btn?.addEventListener('click', () => {
     wanted = video.paused;
     apply();
   });

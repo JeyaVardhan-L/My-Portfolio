@@ -4,16 +4,18 @@ interface Props {
   src: string;
   poster: ImageMetadata;
   label: string;
+  /** no pause button: it loops while on screen */
+  bare?: boolean;
 }
 
-const { src, poster, label } = Astro.props;
+const { src, poster, label, bare = false } = Astro.props;
 ---
 
 <div class="clip" data-clip tabindex="-1">
   <video muted loop playsinline preload="none" poster={poster.src} width={poster.width} height={poster.height} aria-label={label}>
     <source src={src} type="video/mp4" />
   </video>
-  <button type="button" class="label clip-btn" data-clip-btn>Play</button>
+  {!bare && <button type="button" class="label clip-btn" data-clip-btn>Play</button>}
 </div>
 
 <style>
