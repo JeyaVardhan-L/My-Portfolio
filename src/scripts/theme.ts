@@ -1,10 +1,10 @@
-export type Side = 'software' | 'hardware';
+// The light / dark switch in the header. The choice is kept for the next visit.
+export type Theme = 'light' | 'dark';
 
 const root = document.documentElement;
-const KEY = 'side';
+const KEY = 'theme';
 
-export const getSide = (): Side => (root.dataset.side === 'hardware' ? 'hardware' : 'software');
-export const otherSide = (): Side => (getSide() === 'hardware' ? 'software' : 'hardware');
+export const getTheme = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light');
 
 // A cloud of ink with soft, billowing edges, like a drop spreading in water.
 // It is the first of two mask layers on the incoming view; the second is a
@@ -28,21 +28,22 @@ const INK = (() => {
 })();
 
 function syncUI() {
-  const hw = getSide() === 'hardware';
-  document.querySelectorAll('[data-side-switch]').forEach((b) => b.setAttribute('aria-checked', String(hw)));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hw ? '#07080c' : '#ece9e1');
+  const dark = getTheme() === 'dark';
+  document.querySelectorAll('[data-theme-switch]').forEach((b) => b.setAttribute('aria-checked', String(dark)));
+  const bar = document.querySelector<HTMLElement>('meta[name="theme-color"]');
+  bar?.setAttribute('content', bar.dataset[getTheme()] ?? '');
 }
 
-function apply(next: Side) {
-  root.dataset.side = next;
+function apply(next: Theme) {
+  root.dataset.theme = next;
   try {
     localStorage.setItem(KEY, next);
   } catch {}
   syncUI();
 }
 
-export function setSide(next: Side, origin?: { x: number; y: number }) {
-  if (next === getSide()) return;
+export function setTheme(next: Theme, origin?: { x: number; y: number }) {
+  if (next === getTheme()) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!document.startViewTransition || reduce) {
     apply(next);
@@ -103,17 +104,8 @@ const centre = (el: Element) => {
 };
 
 document.addEventListener('click', (e) => {
-  const target = e.target as Element | null;
-  const toggle = target?.closest('[data-side-switch]');
-  if (toggle) {
-    setSide(otherSide(), centre(toggle));
-    return;
-  }
-  const set = target?.closest<HTMLElement>('[data-side-set]');
-  if (set) {
-    const next = set.dataset.sideSet === 'hardware' ? 'hardware' : 'software';
-    setSide(next, centre(set));
-  }
+  const toggle = (e.target as Element | null)?.closest('[data-theme-switch]');
+  if (toggle) setTheme(getTheme() === 'dark' ? 'light' : 'dark', centre(toggle));
 });
 
 // coming back through the history cache: pick up a switch made on another page
@@ -121,7 +113,7 @@ addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   try {
     const s = localStorage.getItem(KEY);
-    if (s === 'hardware' || s === 'software') root.dataset.side = s;
+    if (s === 'dark' || s === 'light') root.dataset.theme = s;
   } catch {}
   syncUI();
 });

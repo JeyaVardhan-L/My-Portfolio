@@ -1,44 +1,27 @@
 ---
 import { getImage } from 'astro:assets';
-import { onSide, pad, sideClass, sideShort, url, year, type Project } from '../lib/site';
+import { pad, sideShort, url, year, type Project } from '../lib/site';
 
 interface Props {
   items: Project[];
-  /** number of the first row (home page lists continue numbering after "see more") */
-  start?: number;
-  /** hide each row on the side it does not belong to, numbering each side separately */
-  filter?: boolean;
 }
 
-const { items, start = 1, filter = false } = Astro.props;
+const { items } = Astro.props;
 
-let swN = 0;
-let hwN = 0;
 const rows = await Promise.all(
   items.map(async (p, i) => {
-    const sw = onSide(p, 'software') ? ++swN : 0;
-    const hw = onSide(p, 'hardware') ? ++hwN : 0;
     const img = p.data.cover ? (await getImage({ src: p.data.cover, width: 720, format: 'webp' })).src : undefined;
-    return { p, n: start + i, sw, hw, img };
+    return { p, n: i + 1, img };
   }),
 );
 ---
 
 <ol class="rows">
   {
-    rows.map(({ p, n, sw, hw, img }) => (
-      <li class:list={['row', filter && sideClass(p.data.side)]}>
+    rows.map(({ p, n, img }) => (
+      <li class="row">
         <a href={url(`/projects/${p.id}/`)} data-peek-title={p.data.title} data-peek-img={img}>
-          <span class="label row-n">
-            {filter ? (
-              <>
-                {sw > 0 && <span class="sw-only">{pad(sw)}</span>}
-                {hw > 0 && <span class="hw-only">{pad(hw)}</span>}
-              </>
-            ) : (
-              pad(n)
-            )}
-          </span>
+          <span class="label row-n">{pad(n)}</span>
           <span class="row-main">
             <span class="row-title">
               {p.data.title}

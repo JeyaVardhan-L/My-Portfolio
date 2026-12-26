@@ -12,7 +12,7 @@ rules it follows are in [`AGENTS.md`](AGENTS.md).
 
 > Add this project to my site, following AGENTS.md. Notes: … Repo: … Live site: …
 
-> Add this writing to my site, following AGENTS.md: …
+> Add this blog post to my site, following AGENTS.md: …
 
 > Move <project> to the top of my projects. / Feature <project> on the home page.
 
@@ -51,7 +51,7 @@ HTTPS enforced, and `astro.config.mjs` has `SITE = 'https://jeyavardhan.dev'`,
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Writing, photos and project images: © Lekkala
+Code: MIT (see `LICENSE`). Blog posts, photos and project images: © Lekkala
 Jeyavardhan, all rights reserved. Inter Tight, IBM Plex Mono and Instrument
 Serif are under the SIL Open Font License. The engravings in `src/assets/art/`
 are old prints, both public domain via Wikimedia Commons: the home hero is

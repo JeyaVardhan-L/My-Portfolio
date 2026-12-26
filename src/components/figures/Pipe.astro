@@ -7,8 +7,8 @@ const log = [
   ['GET /old-page', 404],
   ['GET /about', 200],
   ['GET /favicon.ico', 404],
-  ['GET /writing', 200],
-  ['GET /blog', 404],
+  ['GET /blog', 200],
+  ['GET /old-post', 404],
 ] as const;
 const left = log.filter(([, code]) => code === 404).length;
 ---

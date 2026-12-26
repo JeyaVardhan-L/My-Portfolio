@@ -2,7 +2,7 @@
 
 This is Jeya Vardhan's portfolio: an Astro site, deployed to GitHub Pages by
 `.github/workflows/deploy.yml` on every push to `main`. Most requests will be
-"add this project", "add this writing" or "move X up". Those are content
+"add this project", "add this blog post" or "move X up". Those are content
 changes: edit Markdown, images and `src/site.ts` only.
 
 ## Commands
@@ -22,18 +22,21 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Its cover | `src/content/projects/<slug>/cover.png` or `cover.jpg` (a real photo, screenshot or render from the project) |
 | Its diagram | `src/content/projects/<slug>/diagram.svg` (optional, animated, shown as "Fig. 1") |
 | Its extra images | same folder, listed under `gallery:` |
-| Writing | `src/content/writing/<slug>.md` |
+| A blog post | `src/content/blog/<slug>.md` |
+| Its picture | `src/assets/blog/<slug>.jpg` (or .png, .webp) |
+| Blog home page picture | `src/assets/blog/desk.jpg` |
+| Look of the blog | `src/styles/blog.css`, `src/components/Poster.astro` |
 | About page text | `src/content/about.md` |
 | About photo | `src/assets/portrait.jpg` (replace the file, keep the name) |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
-| Name, email, phone, side labels, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
+| Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper) |
 | Gallery photos (the sphere on the home page) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
 | Colours and fonts | `src/styles/global.css` |
-| Templates to copy | `templates/project/`, `templates/writing.md` |
+| Templates to copy | `templates/project/`, `templates/blog-post.md` |
 
 ## Adding a project
 
@@ -55,7 +58,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `summary` | yes | One sentence. Shown under the title everywhere |
 | `date` | yes | `YYYY-MM-DD`. Start or ship date |
 | `side` | yes | `software`, `hardware` or `both` |
-| `featured` | no | `true` shows it on the home page of its side (first 4 by `order`) |
+| `featured` | no | `true` makes it one of the large projects on the home page (first 3 by `order`) |
 | `order` | no | Position, lower first, across the whole site. Default 100 |
 | `status` | no | `shipped` (default), `in progress`, `archived` |
 | `tags` | no | Languages, boards, frameworks |
@@ -63,12 +66,12 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `cover` | no | `./cover.png` |
 | `gallery` | no | `- { src: ./file.png, caption: "..." }` entries |
 | `specs` | no | 3–5 `{ label, value }` facts. Only numbers Jeya gave you or the repo shows |
-| `home` | no | How it looks when it is one of the two large home page projects (below) |
+| `home` | no | How it looks when it is one of the large home page projects (below) |
 | `draft` | no | `true` hides it |
 
 ### The `home` block
 
-Only the first two featured projects on each side use it. Without it the cover
+Only the three featured projects on the home page use it. Without it the cover
 is shown. Every field is optional:
 
 - `picture`: a picture to use instead of the cover. A render on white is
@@ -86,9 +89,8 @@ is shown. Every field is optional:
 - `both`: real firmware or software **and** a real physical build, where both
   matter (e.g. STM32 telemetry).
 
-The software side lists `software` + `both`. The hardware side lists
-`hardware` + `both`. Neither side is the "main" one; never describe one as
-smaller or secondary. When unsure, ask.
+This only sets the small "SW", "HW" or "SW + HW" label. All projects are in one
+list; there is no separate software or hardware section. When unsure, ask.
 
 ### Diagrams
 
@@ -100,25 +102,33 @@ makes them unique when the same diagram appears twice.
 
 ### Reordering
 
-- "Move X to the top": give X an `order` lower than the current lowest on its
-  side. Renumber others only if needed to keep the rest in the same order.
+- "Move X to the top": give X an `order` lower than the current lowest.
+  Renumber others only if needed to keep the rest in the same order.
 - "Feature X" / "take X off the home page": set `featured`.
-- Only 4 featured projects show per side; if a fifth is featured, tell Jeya
-  which one dropped off.
+- Only 3 featured projects show; if a fourth is featured, tell Jeya which one
+  dropped off.
 
-## Adding writing
+## Adding a blog post
 
-1. Copy `templates/writing.md` to `src/content/writing/<slug>.md`.
-2. Fill `title`, `summary`, `date`, `tags`. For the home page, add `hook` (a
-   short line shown large above the title) and, if one fits, `figure`
-   (`detect`, `tilt`, `scan` or `pipe`). Without a figure only the text shows.
-3. Body from Jeya's text. Fix spelling and grammar; do not change the meaning
+1. Copy `templates/blog-post.md` to `src/content/blog/<slug>.md`. It becomes
+   `/blog/<slug>/`. Never change the slug of a published post: people have the link.
+2. Fill `title`, `summary`, `date`, `tags` and `hook`. The hook is the big
+   lowercase line on the cover: 3–7 plain words. The site prints a dash after
+   the first word by itself. Without a hook the title is used up to its colon.
+3. Save the picture as `src/assets/blog/<slug>.jpg` (or .png, .webp). Same name
+   as the post, nothing else to set. Wide pictures fit best: it is cropped to
+   about 2.2:1 around the middle, at least 1600 px wide. The four colour squares
+   are taken from it, and it becomes the post's share image. Describe it in
+   `pictureAlt`. If an artist signed it, crop so the signature stays visible.
+   Without a picture the post shows `desk.jpg`. A short silent loop can play on
+   the cover: save it as `<slug>.mp4` in the same shape, and its first frame as
+   the picture.
+4. Body from Jeya's text. Fix spelling and grammar; do not change the meaning
    or add claims. Use `##` headings, fenced code blocks with a language,
-   tables where they help.
-4. `npm run check`, commit as `Add writing: <title>`, push.
+   tables where they help. A `---` line prints as the short black dash.
+5. `npm run check`, commit as `Add blog post: <title>`, push.
 
-Writing opens in a window on the list pages and also has its own page, so it
-must make sense on its own.
+The blog home page uses `src/assets/blog/desk.jpg`.
 
 ## Inspiration photos
 
@@ -139,8 +149,10 @@ real ones. Commit as `Add inspiration`.
 
 ## Design rules (for anyone changing the look)
 
-- Software side: linen `#ece9e1` paper with a woven texture (`--tex`), slate blue `#2f3d66` for headings and the
-  engravings, near-black text. Hardware side: black `#07080c` paper with the
+- One home page for everyone. The Light / Dark switch in the header changes
+  colours only, never what is shown. Light is the default.
+- Light: linen `#ece9e1` paper with a woven texture (`--tex`), slate blue `#2f3d66` for headings and the
+  engravings, near-black text. Dark: black `#07080c` paper with the
   same engravings printed in cobalt. The page keeps one background from top to
   bottom: no dark or inverted bands. Only the Inspiration page is a dark room.
   No other colours, except inside project pictures and clips.
@@ -153,8 +165,13 @@ real ones. Commit as `Add inspiration`.
   IBM Plex Mono for small uppercase labels.
 - Square corners, hairline rules, no shadows on page elements, no vertical
   bars between words.
-- Home shows two large projects per side; the rest open as pictures with
-  "See more".
+- Home shows three large projects; the rest open as pictures with "Show more",
+  and a button leads to `/projects/`.
+- Home only introduces the blog: one sentence and a button to `/blog/`.
+- The blog has its own look, copied from one reference poster Jeya chose: white
+  squared paper, near-black olive ink, Inter Tight for everything, corner marks
+  and short black dashes. `Poster.astro` holds the measured positions; don't
+  move them. Every post uses the same layout. No engravings or blue there.
 - Drawings and the sphere move when the reader moves (pointer, scroll, first
   view), not in a loop. Clips play only on screen and have a pause button.
   With reduced motion on, nothing moves by itself.

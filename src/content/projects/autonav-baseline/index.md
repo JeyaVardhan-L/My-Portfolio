@@ -3,7 +3,7 @@ title: "LiDAR compute sizing"
 summary: "Measures which LiDAR and which onboard computer can run real-time LiDAR odometry, on real recordings with ground truth, before any hardware is bought."
 date: 2026-10-07
 side: software
-featured: true
+featured: false
 order: 3
 tags: ["Python", "GICP", "small_gicp", "LiDAR", "Benchmarking"]
 repo: "https://github.com/JeyaVardhan-L/lidar-compute-sizing"

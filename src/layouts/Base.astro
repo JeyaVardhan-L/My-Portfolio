@@ -12,32 +12,34 @@ interface Props {
   image?: string;
   article?: boolean;
   dark?: boolean;
+  /** the blog's white squared paper; use src/layouts/Blog.astro */
+  paper?: boolean;
 }
 
-const { title, description = SITE.description, image, article = false, dark = false } = Astro.props;
+const { title, description = SITE.description, image, article = false, dark = false, paper = false } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image ?? url('/og.png'), Astro.site);
+// the browser's own bar takes the page colour, light and dark
+const bar = paper ? ['#ffffff', '#12110b'] : ['#ece9e1', '#07080c'];
 ---
 
 <!doctype html>
-<html lang="en" data-side="software">
+<html lang="en" data-theme="light" class:list={[{ paper }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ece9e1" />
+    <meta name="theme-color" content={bar[0]} data-light={bar[0]} data-dark={bar[1]} />
     <script is:inline>
       (function () {
         var d = document.documentElement;
-        var s = 'software';
+        var t = 'light';
         try {
-          var q = new URLSearchParams(location.search).get('side');
-          if (q === 'hardware' || q === 'software') localStorage.setItem('side', q);
-          s = localStorage.getItem('side') || s;
+          t = localStorage.getItem('theme') || t;
         } catch (e) {}
-        d.dataset.side = s === 'hardware' ? 'hardware' : 'software';
+        d.dataset.theme = t === 'dark' ? 'dark' : 'light';
         var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', d.dataset.side === 'hardware' ? '#07080c' : '#ece9e1');
+        if (m) m.setAttribute('content', m.dataset[d.dataset.theme]);
       })();
     </script>
     <title>{pageTitle}</title>
@@ -45,7 +47,7 @@ const ogImage = new URL(image ?? url('/og.png'), Astro.site);
     <meta name="author" content={SITE.fullName} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title={`${SITE.name}: writing`} href={url('/rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name}: blog`} href={url('/rss.xml')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:site_name" content={SITE.name} />
@@ -61,7 +63,7 @@ const ogImage = new URL(image ?? url('/og.png'), Astro.site);
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    <Footer art={!paper} />
     <Overlays />
     <script>
       import '../scripts/main';

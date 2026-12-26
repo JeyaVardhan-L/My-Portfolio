@@ -1,8 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Project = CollectionEntry<'projects'>;
-export type Post = CollectionEntry<'writing'>;
-export type Side = 'software' | 'hardware';
+export type Post = CollectionEntry<'blog'>;
 
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
 
@@ -21,11 +20,9 @@ export async function getProjects(): Promise<Project[]> {
   );
 }
 
-export const onSide = (p: Project, side: Side) => p.data.side === side || p.data.side === 'both';
-
-/** All published writing, newest first. */
+/** All published blog posts, newest first. */
 export async function getPosts(): Promise<Post[]> {
-  const all = await getCollection('writing', ({ data }) => !data.draft);
+  const all = await getCollection('blog', ({ data }) => !data.draft);
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
@@ -51,6 +48,9 @@ const clips = import.meta.glob<string>('/src/content/projects/*/clip.mp4', {
 });
 export const clipOf = (id: string) => clips[`/src/content/projects/${id}/clip.mp4`];
 
+/** The short line on a post's cover. Without a `hook`, the title up to its colon. */
+export const hookOf = (p: Post) => p.data.hook ?? p.data.title.split(':')[0];
+
 export const readMinutes = (body = '') =>
   Math.max(1, Math.round(body.trim().split(/\s+/).length / 230));
 
@@ -71,7 +71,3 @@ export const sideLabel = {
 } as const;
 
 export const sideShort = { software: 'SW', hardware: 'HW', both: 'SW + HW' } as const;
-
-/** Class that hides an item on the side it does not belong to. */
-export const sideClass = (side: Project['data']['side']) =>
-  side === 'software' ? 'sw-only' : side === 'hardware' ? 'hw-only' : '';

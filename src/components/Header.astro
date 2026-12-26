@@ -5,8 +5,8 @@ import { SITE } from '../site';
 const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
 const path = Astro.url.pathname.slice(base.length) || '/';
 const links = [
-  { href: '/projects/', label: 'Work' },
-  { href: '/writing/', label: 'Writing' },
+  { href: '/projects/', label: 'Projects' },
+  { href: '/blog/', label: 'Blog' },
   { href: '/about/', label: 'About' },
 ];
 ---
@@ -26,9 +26,9 @@ const links = [
         ))
       }
     </nav>
-    <button class="hd-switch" type="button" role="switch" aria-checked="false" aria-label="Hardware side" data-side-switch>
-      <span class="o o-sw" aria-hidden="true">Software</span>
-      <span class="o o-hw" aria-hidden="true">Hardware</span>
+    <button class="hd-switch" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-switch>
+      <span class="o o-light" aria-hidden="true">Light</span>
+      <span class="o o-dark" aria-hidden="true">Dark</span>
     </button>
   </div>
 </header>
@@ -98,14 +98,14 @@ const links = [
     transition: background 0.4s var(--ease), color 0.4s var(--ease);
   }
 
-  :global([data-side='software']) .o-sw,
-  :global([data-side='hardware']) .o-hw {
+  :global([data-theme='light']) .o-light,
+  :global([data-theme='dark']) .o-dark {
     background: var(--ink);
     color: var(--bg);
   }
 
-  :global([data-side='software']) .hd-switch:hover .o-hw,
-  :global([data-side='hardware']) .hd-switch:hover .o-sw {
+  :global([data-theme='light']) .hd-switch:hover .o-dark,
+  :global([data-theme='dark']) .hd-switch:hover .o-light {
     color: var(--ink);
   }
 

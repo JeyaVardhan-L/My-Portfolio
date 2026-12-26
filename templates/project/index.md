@@ -8,7 +8,7 @@ title: "Short name"                    # 1–4 words. The summary carries the de
 summary: "One plain sentence: what it is and what it does."
 date: 2026-01-31                       # when you started or shipped it (YYYY-MM-DD)
 side: software                         # software | hardware | both  (see AGENTS.md)
-featured: false                        # true = shown on the home page for its side
+featured: false                        # true = one of the large ones on the home page
 order: 100                             # lower = earlier, across the whole site
 status: shipped                        # shipped | in progress | archived
 tags: ["Language", "Framework", "Board"]

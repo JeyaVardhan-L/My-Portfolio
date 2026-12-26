@@ -4,6 +4,7 @@ summary: "Building a live flight telemetry pipeline: configuring MPU6050 sensor 
 date: 2026-11-11
 tags: ["Embedded"]
 hook: "Tilt a board, move a model"
+pictureAlt: "Tall grass leaning in the wind in front of misty hills at dusk"
 figure: tilt
 ---
 
@@ -169,4 +170,4 @@ The resulting dashboard delivers fluid, responsive 60 FPS 3D tracking that mirro
 
 All firmware files, circuit wiring diagrams (`assets/Circuit.png`), and the dashboard code are openly available in the GitHub repository.
 
-[← back to writings](/writing/)
+[← back to the blog](/blog/)

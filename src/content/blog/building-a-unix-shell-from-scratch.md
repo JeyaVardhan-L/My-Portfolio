@@ -4,6 +4,7 @@ summary: "An architectural breakdown of implementing a POSIX-compliant Unix shel
 date: 2026-09-20
 tags: ["Systems"]
 hook: "What a shell does with a pipe"
+pictureAlt: "An open window in a wooden house, with clouds and trees outside"
 figure: pipe
 ---
 
@@ -241,4 +242,4 @@ Building ForgeShell provided clear architectural lessons:
 
 All source code, Makefiles, and test suites for ForgeShell are openly available on GitHub.
 
-[← back to writings](/writing/)
+[← back to the blog](/blog/)

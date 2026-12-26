@@ -42,19 +42,21 @@ const projects = defineCollection({
     }),
 });
 
-const writing = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/writing' }),
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
-    /** short line shown large on the home page, above the real title */
+    /** short line set large on the post's cover and on the blog home page */
     hook: z.string().optional(),
-    /** a drawing from src/components/figures/ shown with it on the home page */
+    /** what the post's picture shows, for people who cannot see it */
+    pictureAlt: z.string().optional(),
+    /** a drawing from src/components/figures/ (BlogPlates.astro, not in use) */
     figure: z.enum(['detect', 'tilt', 'scan', 'pipe']).optional(),
     draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { projects, writing };
+export const collections = { projects, blog };

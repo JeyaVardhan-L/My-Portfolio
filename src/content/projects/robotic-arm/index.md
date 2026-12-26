@@ -3,7 +3,7 @@ title: "Robotic arm"
 summary: "A five-joint hobby arm I built years ago, now with my own kinematics and dynamics code and tests in three physics simulators."
 date: 2026-12-22
 side: both
-featured: true
+featured: false
 order: 9
 status: in progress
 tags: ["Python", "MuJoCo", "ROS 2", "Gazebo", "MoveIt", "Kinematics"]

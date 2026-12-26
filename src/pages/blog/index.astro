@@ -1,0 +1,61 @@
+---
+import Blog from '../../layouts/Blog.astro';
+import BlogList from '../../components/BlogList.astro';
+import Poster from '../../components/Poster.astro';
+import { coloursOf, pictureOf } from '../../lib/blog';
+import { getPosts, readMinutes, url, year } from '../../lib/site';
+import { SITE } from '../../site';
+
+const posts = await getPosts();
+const minutes = posts.reduce((n, p) => n + readMinutes(p.body), 0);
+const picture = pictureOf('desk');
+---
+
+<Blog title="Blog" description={`Notes from building things, by ${SITE.name}.`}>
+  <div class="sheet">
+    <div class="cover">
+      <Poster
+        series="Blog"
+        year={year(posts[0]?.data.date ?? new Date())}
+        picture={picture.image}
+        alt="My desk: a laptop, a monitor, an open notebook, a drill and a lamp"
+        colours={await coloursOf(picture.path)}
+        headline="notes from my desk"
+        main
+        figures={[
+          { n: posts.length, label: 'the posts' },
+          { n: minutes, label: 'the minutes' },
+        ]}
+        arrow={{ href: '#posts', label: 'Go to the posts', down: true }}
+      >
+        <p>I write about the things I build: how they work, what broke and what I learned.</p>
+        <p>The newest post is first. Pick a picture and start reading.</p>
+        <Fragment slot="foot">
+          <b>Stories</b>
+          <p>New posts : <a href={url('/rss.xml')}>RSS</a></p>
+        </Fragment>
+      </Poster>
+    </div>
+    <section id="posts" aria-label="Posts">
+      <BlogList items={posts} />
+    </section>
+  </div>
+</Blog>
+
+<style>
+  /* a whole number of squares, so the pictures below land on the lines too */
+  .cover {
+    height: calc(var(--top) + 183 * var(--u) + 17 * var(--cell));
+  }
+
+  #posts {
+    scroll-margin-top: var(--cell);
+  }
+
+  @media (max-width: 735px) {
+    .cover {
+      height: auto;
+      padding-bottom: 72px;
+    }
+  }
+</style>

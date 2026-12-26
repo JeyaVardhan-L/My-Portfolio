@@ -1,0 +1,17 @@
+---
+// Every page under /blog/. It switches the whole page, menu and footer
+// included, to the white grid paper in src/styles/blog.css.
+import Base from './Base.astro';
+import '../styles/blog.css';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  article?: boolean;
+}
+---
+
+<Base {...Astro.props} paper>
+  <slot />
+</Base>

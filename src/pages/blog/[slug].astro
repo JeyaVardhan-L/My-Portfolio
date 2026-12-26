@@ -1,0 +1,114 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Blog from '../../layouts/Blog.astro';
+import Poster from '../../components/Poster.astro';
+import { coloursOf, pictureOf } from '../../lib/blog';
+import { getPosts, hookOf, readMinutes, url, year, type Post } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const all = await getPosts();
+  // "next" goes down the list and starts again at the newest
+  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, next: all[(i + 1) % all.length] } }));
+}
+
+interface Props {
+  entry: Post;
+  next: Post;
+}
+
+const { entry, next } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const picture = pictureOf(entry.id);
+// shared links show the post's own picture once it has one
+const card = picture.own ? (await getImage({ src: picture.image, width: 1200, height: 630, fit: 'cover', format: 'jpg' })).src : undefined;
+const nextHref = url(`/blog/${next.id}/`);
+---
+
+<Blog title={d.title} description={d.summary} image={card} article>
+  <article class="sheet">
+    <Poster
+      series={d.tags[0] ?? 'Blog'}
+      year={year(d.date)}
+      picture={picture.image}
+      alt={d.pictureAlt}
+      clip={picture.clip}
+      colours={await coloursOf(picture.path)}
+      headline={hookOf(entry)}
+      figures={[
+        { n: d.date.getUTCDate(), label: 'the date' },
+        { n: d.date.getUTCMonth() + 1, label: 'the month' },
+      ]}
+      arrow={{ href: nextHref, label: `Next post: ${next.data.title}` }}
+    >
+      <h1>{d.title}</h1>
+      <p>{d.summary}</p>
+      <Fragment slot="foot">
+        <b>Story</b>
+        <p>Reading time : {readMinutes(entry.body)} min</p>
+      </Fragment>
+    </Poster>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <nav class="next" aria-label="Next post">
+      <a href={nextHref}>
+        <span class="next-word">next<i aria-hidden="true"></i></span>{' '}
+        <span class="next-hook">{hookOf(next)}</span>
+      </a>
+    </nav>
+  </article>
+</Blog>
+
+<style>
+  .next {
+    margin: calc(3 * var(--cell)) 0 0 var(--side);
+  }
+
+  .next a {
+    display: block;
+    width: fit-content;
+    max-width: calc(430 * var(--u));
+    font-size: calc(54 * var(--u));
+    font-weight: 430;
+    line-height: calc(60 * var(--u));
+    letter-spacing: -0.046em;
+    text-transform: lowercase;
+    text-decoration: none;
+  }
+
+  .next span {
+    display: block;
+    text-wrap: balance;
+  }
+
+  .next i {
+    display: inline-block;
+    width: calc(41 * var(--u));
+    height: calc(4.6 * var(--u));
+    margin-left: calc(41 * var(--u));
+    vertical-align: calc(12.8 * var(--u));
+    background: currentColor;
+    transition: width 0.35s var(--ease);
+  }
+
+  .next a:hover i,
+  .next a:focus-visible i {
+    width: calc(93 * var(--u));
+  }
+
+  @media (max-width: 735px) {
+    .next {
+      margin: 104px var(--side) 0;
+    }
+
+    .next a {
+      max-width: none;
+      font-size: 44px;
+      line-height: 1.14;
+    }
+  }
+</style>

@@ -1,5 +1,5 @@
 // Shared stage for the drawings you can play with (src/components/figures/).
-// It handles size, sharpness, the two colour sides and the pointer, and it
+// It handles size, sharpness, light and dark and the pointer, and it
 // only runs while the drawing is on screen and something is moving.
 
 export interface Stage {
@@ -97,14 +97,14 @@ export function stage(canvas: HTMLCanvasElement, build: (s: Stage) => Drawing) {
 
   new ResizeObserver(fit).observe(canvas);
 
-  // the side switch changes every colour
+  // the light / dark switch changes every colour
   new MutationObserver(() => {
     if (!s.w || !drawing) return;
     colours();
     drawing.resize?.(s);
     paint(0);
     wake();
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-side'] });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   new IntersectionObserver(
     ([e]) => {

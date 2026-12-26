@@ -6,14 +6,14 @@ import { SITE } from '../site';
 export async function GET(context: APIContext) {
   const posts = await getPosts();
   return rss({
-    title: `${SITE.name}: writing`,
+    title: `${SITE.name}: blog`,
     description: SITE.description,
     site: context.site!,
     items: posts.map((p) => ({
       title: p.data.title,
       description: p.data.summary,
       pubDate: p.data.date,
-      link: url(`/writing/${p.id}/`),
+      link: url(`/blog/${p.id}/`),
     })),
   });
 }

@@ -3,82 +3,59 @@ import Base from '../layouts/Base.astro';
 import Art from '../components/Art.astro';
 import Feature from '../components/Feature.astro';
 import ProjectCards from '../components/ProjectCards.astro';
-import WritingPlates from '../components/WritingPlates.astro';
+import Btn from '../components/Btn.astro';
 import CanSat from '../components/CanSat.astro';
 import Gallery from '../components/Gallery.astro';
 import heroArt from '../assets/art/hero.jpg';
 import { SITE } from '../site';
-import { getPosts, getProjects, onSide, url } from '../lib/site';
+import { getProjects, url } from '../lib/site';
 
 const projects = await getProjects();
-const sides = ['software', 'hardware'] as const;
-const lists = Object.fromEntries(
-  sides.map((s) => {
-    const all = projects.filter((p) => onSide(p, s));
-    const top = all.filter((p) => p.data.featured).slice(0, 2);
-    const rest = all.filter((p) => !top.includes(p));
-    return [s, { all, top, rest }];
-  }),
-) as Record<(typeof sides)[number], { all: typeof projects; top: typeof projects; rest: typeof projects }>;
-const posts = (await getPosts()).slice(0, 4);
+// the large ones; everything else opens under "Show more"
+const top = projects.filter((p) => p.data.featured).slice(0, 3);
+const rest = projects.filter((p) => !top.includes(p));
 ---
 
 <Base>
   <section class="hero">
     <div class="wrap hero-hud label rise">
-      <p>
-        <span class="sw-only">{SITE.intro.software.fields}</span>
-        <span class="hw-only">{SITE.intro.hardware.fields}</span>
-      </p>
+      <p>{SITE.intro.fields}</p>
       <p class="hero-where">{SITE.location}<br />{SITE.coords}</p>
     </div>
 
     <h1 class="name rise" style="--i: 1">{SITE.name}</h1>
-    <p class="label hero-side rise" style="--i: 2">
-      <span class="sw-only">{SITE.intro.software.label}</span>
-      <span class="hw-only">{SITE.intro.hardware.label}</span>
-    </p>
+    <p class="label hero-side rise" style="--i: 2">{SITE.intro.label}</p>
 
     <Art src={heroArt} variant="hero" eager />
 
     <div class="wrap hero-foot label">
       {SITE.now ? <p class="hero-now"><i aria-hidden="true"></i>Now · {SITE.now}</p> : <span />}
-      <a href="#work">Scroll ↓</a>
+      <a href="#projects">Scroll ↓</a>
     </div>
   </section>
 
-  <section class="wrap section" id="work">
-    <div class="sec-head">
-      <h2 class="h-serif">Selected work</h2>
-      <a class="label" href={url('/projects/')}>Full index →</a>
+  <section class="wrap section" id="projects">
+    <div class="work-head">
+      <h2 class="h-serif">Projects</h2>
+      <Btn label={`See all ${projects.length} projects`} href={url('/projects/')} />
     </div>
-    {
-      sides.map((s) => (
-        <div class={s === 'software' ? 'sw-only' : 'hw-only'}>
-          {lists[s].top.map((p, i) => <Feature project={p} flip={i % 2 === 1} />)}
-          {lists[s].rest.length > 0 && (
-            <>
-              <div class="more-wrap" id={`more-${s}`}>
-                <div>
-                  <ProjectCards items={lists[s].rest} />
-                </div>
-              </div>
-              <div class="more-row">
-                <button class="more-btn" type="button" data-more={`more-${s}`} aria-expanded="false" aria-controls={`more-${s}`}>
-                  <span class="t-open">See {lists[s].rest.length} more</span>
-                  <span class="t-close">Show less</span>
-                  <i aria-hidden="true">+</i>
-                </button>
-                <p class="label">{lists[s].all.length} projects on this side</p>
-              </div>
-            </>
-          )}
-        </div>
-      ))
-    }
+    {top.map((p, i) => <Feature project={p} flip={i % 2 === 1} />)}
+    <div class="more-wrap" id="more-projects">
+      <div>
+        <ProjectCards items={rest} />
+      </div>
+    </div>
+    <div class="more-row">
+      <button class="more-btn" type="button" data-more="more-projects" aria-expanded="false" aria-controls="more-projects">
+        <span class="t-open">Show {rest.length} more</span>
+        <span class="t-close">Show less</span>
+        <i aria-hidden="true">+</i>
+      </button>
+      <Btn label={`See all ${projects.length} projects`} href={url('/projects/')} />
+    </div>
   </section>
 
-  <section class="wrap section hw-only">
+  <section class="wrap section">
     <div class="sec-head">
       <h2 class="h-serif">On the bench</h2>
       <p class="label">What I am building now</p>
@@ -107,19 +84,13 @@ const posts = (await getPosts()).slice(0, 4);
 
   <Gallery />
 
-  {
-    posts.length > 0 && (
-      <section class="wrap section">
-        <div class="sec-head">
-          <h2 class="h-serif">Recent writing</h2>
-          <a class="label" href={url('/writing/')}>
-            All writing →
-          </a>
-        </div>
-        <WritingPlates items={posts} />
-      </section>
-    )
-  }
+  <section class="wrap section">
+    <div class="blog">
+      <h2 class="h-serif">Blog</h2>
+      <p class="lede">I write about the things I build: how they work, what broke and what I learned.</p>
+      <Btn label="Read the blog" href={url('/blog/')} />
+    </div>
+  </section>
 </Base>
 
 <style>
@@ -209,6 +180,28 @@ const posts = (await getPosts()).slice(0, 4);
     height: 6px;
     border-radius: 50%;
     background: var(--blue);
+  }
+
+  .work-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px 24px;
+  }
+
+  /* the heading already sits close above the first project */
+  .work-head + :global(.feat) {
+    padding-top: 32px;
+  }
+
+  .blog {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px clamp(32px, 6vw, 88px);
+    padding-block: 40px;
+    border-block: 1px solid var(--rule);
   }
 
   .more-row {
@@ -343,6 +336,11 @@ const posts = (await getPosts()).slice(0, 4);
   @media (max-width: 900px) {
     .build {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .blog {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
     }
   }
 </style>

@@ -3,6 +3,8 @@ title: "Repurposing an Android Tablet into an Always-On Private Cloud Server"
 summary: "Architecting Batcave Cloud: transforming an idle Samsung Galaxy Tab S6 Lite into a silent Linux personal server running Python, Flask, and SQLite in Termux with session security, CSRF defense, and filesystem path sandboxing."
 date: 2026-09-18
 tags: ["Infrastructure"]
+hook: "Old tablet, new cloud"
+pictureAlt: "Pixel art of a laptop on the grass under a tree, with clouds in the sky and on its screen"
 ---
 
 Smartphones and tablets with damaged screens or discontinued vendor updates frequently end up discarded. Yet under the glass, these devices contain capable multi-core 64-bit ARM processors, generous LPDDR4 memory, dedicated power management integrated circuits (PMICs), and built-in battery uninterruptible power supplies (UPS).
@@ -133,4 +135,4 @@ Building Batcave_Cloud demonstrated that thoughtful, minimalist software archite
 
 All application code, blueprints, and test suites are openly available on GitHub.
 
-[← back to writings](/writing/)
+[← back to the blog](/blog/)

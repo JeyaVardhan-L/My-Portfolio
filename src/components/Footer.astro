@@ -5,6 +5,13 @@ import footerArt from '../assets/art/footer.jpg';
 import { SITE } from '../site';
 import { url } from '../lib/site';
 
+interface Props {
+  /** the engraving at the bottom */
+  art?: boolean;
+}
+
+const { art = true } = Astro.props;
+
 const tel = SITE.phone ? `tel:${SITE.phone.replace(/[^\d+]/g, '')}` : '';
 const actions = [
   SITE.email ? { label: SITE.email, href: `mailto:${SITE.email}` } : { label: 'Write to me on GitHub', href: SITE.github },
@@ -13,8 +20,8 @@ const actions = [
 ].filter(Boolean) as { label: string; href: string; ghost?: boolean }[];
 
 const pages = [
-  { label: 'Work', href: url('/projects/') },
-  { label: 'Writing', href: url('/writing/') },
+  { label: 'Projects', href: url('/projects/') },
+  { label: 'Blog', href: url('/blog/') },
   { label: 'About', href: url('/about/') },
   { label: 'Inspiration', href: url('/inspiration/') },
 ];
@@ -62,9 +69,9 @@ const elsewhere = [
   </div>
   <div class="wrap ft-fine label">
     <span>© {new Date().getFullYear()} {SITE.fullName}</span>
-    <span>{SITE.art.footer}</span>
+    {art && <span>{SITE.art.footer}</span>}
   </div>
-  <Art src={footerArt} variant="footer" />
+  {art && <Art src={footerArt} variant="footer" />}
 </footer>
 
 <style>

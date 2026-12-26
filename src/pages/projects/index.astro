@@ -1,42 +1,36 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProjectRows from '../../components/ProjectRows.astro';
-import { getProjects, onSide } from '../../lib/site';
+import { getProjects } from '../../lib/site';
 import { SITE } from '../../site';
 
 const projects = await getProjects();
-const swCount = projects.filter((p) => onSide(p, 'software')).length;
-const hwCount = projects.filter((p) => onSide(p, 'hardware')).length;
 ---
 
-<Base title="Work" description={`Projects by ${SITE.name}.`}>
+<Base title="Projects" description={`Projects by ${SITE.name}.`}>
   <header class="wrap head">
-    <p class="label rise">
-      Index · <span class="sw-only">Software side · {swCount} projects</span><span class="hw-only">Hardware side · {hwCount} projects</span>
-    </p>
-    <h1 class="display rise" style="--i: 1">Work</h1>
+    <p class="label rise">{projects.length} projects</p>
+    <h1 class="display rise" style="--i: 1">Projects</h1>
     <p class="lede rise" style="--i: 2">
-      <span class="sw-only">Software, and the projects where software and hardware meet.</span>
-      <span class="hw-only">Things with wires, motors and solder, and the code that runs them.</span>
-      {' '}Hover a project to preview it; use the switch at the top for the other side.
+      Things I have built or am still working on, from servers and neural networks to rockets and robots.
     </p>
   </header>
   <section class="wrap">
-    <div class="rows-top"><ProjectRows items={projects} filter /></div>
+    <div class="rows-top"><ProjectRows items={projects} /></div>
   </section>
 </Base>
 
 <style>
   .head {
-    padding-block: clamp(48px, 9vw, 112px) 48px;
+    padding-block: clamp(48px, 9vw, 112px) 56px;
   }
 
   .head .display {
-    margin-top: 20px;
+    margin-top: 24px;
   }
 
   .head .lede {
-    margin-top: 24px;
+    margin-top: 28px;
   }
 
   .rows-top {

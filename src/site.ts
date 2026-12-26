@@ -1,4 +1,4 @@
-// Everything personal that is not a project or a piece of writing lives here.
+// Everything personal that is not a project or a blog post lives here.
 // Leave a value as '' to hide it everywhere on the site.
 
 export const SITE = {
@@ -20,10 +20,10 @@ export const SITE = {
   linkedin: '',
   resume: '', // e.g. '/resume.pdf' after adding public/resume.pdf
 
-  // The two sides of the home page. Neither is the "main" one.
+  // Small lines around the name at the top of the home page.
   intro: {
-    software: { label: 'Software side', fields: 'Systems · Robotics · Vision' },
-    hardware: { label: 'Hardware side', fields: 'Rockets · Wearables · Robots' },
+    label: 'Software and the hardware it runs on',
+    fields: 'Systems · Robotics · Vision · Rockets',
   },
 
   // Credit for the footer engraving. (The home hero, Edy's Drøbak, 1820, is
@@ -32,7 +32,7 @@ export const SITE = {
     footer: 'Waves, wood engraving from Picturesque America, 1872',
   },
 
-  // "On the bench" on the hardware side: the one thing being built right now.
+  // "On the bench" on the home page: the one thing being built right now.
   // The drawing next to it is src/components/CanSat.astro.
   bench: {
     title: 'CanSat',

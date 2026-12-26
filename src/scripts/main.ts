@@ -1,6 +1,5 @@
-import './side';
+import './theme';
 import './peek';
-import './win';
 import './more';
 import './ambient';
 import './clips';

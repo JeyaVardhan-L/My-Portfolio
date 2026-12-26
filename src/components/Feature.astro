@@ -1,5 +1,5 @@
 ---
-// One of the two large projects on each side of the home page. What it shows
+// One of the large projects on the home page. What it shows
 // comes from the `home:` block in the project's front matter: a drawing, a
 // picture or a clip, one number, and a caption. Without that block it falls
 // back to the cover.
@@ -187,7 +187,7 @@ const meta = [sideLabel[side], year(date), status === 'shipped' ? '' : status].f
   }
 
   /* a bright simulation should not glare on the black page */
-  :global([data-side='hardware']) .feat-strip :global(video) {
+  :global([data-theme='dark']) .feat-strip :global(video) {
     filter: brightness(0.8);
   }
 
@@ -207,7 +207,7 @@ const meta = [sideLabel[side], year(date), status === 'shipped' ? '' : status].f
     mix-blend-mode: multiply;
   }
 
-  :global([data-side='hardware']) .feat-cut :global(img) {
+  :global([data-theme='dark']) .feat-cut :global(img) {
     filter: invert(1) hue-rotate(180deg);
     mix-blend-mode: screen;
   }

@@ -1,0 +1,250 @@
+/* The blog: white squared paper, one grotesque typeface and near-black olive
+   ink, copied from a reference poster of 736 × 1308 px. --u is one pixel of
+   that poster, --cell one square of its paper. Everything is a multiple of
+   them, so the page grows as a whole. */
+
+html.paper {
+  --u: clamp(1px, min(100vw / 736, 100svh / 820), 1.4px);
+  --cell: calc(46.5 * var(--u));
+  /* where the poster starts: 190 on the reference, less on short screens */
+  --top: clamp(118px, 14.5svh, calc(190 * var(--u)));
+  --side: calc(153 * var(--u));
+
+  --serif: var(--sans);
+  --mono: var(--sans);
+  --code: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+  --cobalt: #262417;
+  --bg: #ffffff;
+  --bg-2: #f1f1ed;
+  --ink: #262417;
+  --ink-2: #3a382c;
+  --muted: #6b695e;
+  --rule: rgb(38 36 23 / 0.2);
+  --blue: var(--ink);
+  --accent: var(--ink);
+  --line: var(--ink);
+  --square: #e7e7e7;
+
+  background: var(--bg);
+}
+
+html.paper[data-theme='dark'] {
+  --cobalt: #4b4836;
+  --bg: #12110b;
+  --bg-2: #1d1c14;
+  --ink: #ecebe2;
+  --ink-2: #cfcdc0;
+  --muted: #97958a;
+  --rule: rgb(236 235 226 / 0.2);
+  --blue: var(--ink);
+  --accent: var(--ink);
+  --line: var(--ink);
+  --square: #26251c;
+}
+
+/* The squares are set so that a line runs along the top of the picture, as on
+   the poster. */
+html.paper body {
+  background-color: var(--bg);
+  background-image: linear-gradient(to right, var(--square) max(1px, 1.4 * var(--u)), transparent 0),
+    linear-gradient(to bottom, var(--square) max(1px, 1.4 * var(--u)), transparent 0);
+  background-attachment: scroll;
+  background-size: var(--cell) var(--cell);
+  background-position: calc(50% + 27.25 * var(--u)) calc(var(--top) + 182.4 * var(--u));
+}
+
+.sheet {
+  width: calc(736 * var(--u));
+  margin-inline: auto;
+}
+
+/* ───────────────────────── menu and footer ───────────────────────── */
+
+html.paper .hd {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+html.paper .hd-bar {
+  border-bottom: 0;
+}
+
+html.paper .ft {
+  margin-top: calc(3 * var(--cell));
+  padding-bottom: 56px;
+  border-top: 0;
+}
+
+html.paper .ft-name {
+  letter-spacing: -0.05em;
+}
+
+html.paper .ft-name span {
+  letter-spacing: 0;
+}
+
+html.paper .ft-line {
+  font-style: normal;
+}
+
+html.paper .ft-h {
+  font-size: 12.5px;
+  letter-spacing: 0.035em;
+}
+
+/* ───────────────────────── the post itself ───────────────────────── */
+
+html.paper .prose {
+  width: calc(460 * var(--u));
+  max-width: none;
+  margin: calc(2.5 * var(--cell)) 0 0 var(--side);
+  font-size: calc(15.6 * var(--u));
+  font-weight: 440;
+  line-height: calc(var(--cell) / 2);
+  letter-spacing: 0.012em;
+  color: var(--ink);
+}
+
+html.paper .prose h2 {
+  margin-top: 0;
+  font-size: calc(33 * var(--u));
+  font-weight: 430;
+  line-height: 1.14;
+  letter-spacing: -0.05em;
+}
+
+html.paper .prose h3 {
+  font-size: calc(18.5 * var(--u));
+  font-weight: 540;
+  line-height: 1.25;
+}
+
+html.paper .prose h2 + * {
+  margin-top: 1.3em;
+}
+
+/* a rule in the text becomes the poster's dash */
+html.paper .prose hr {
+  width: calc(41 * var(--u));
+  height: calc(4.6 * var(--u));
+  margin: calc(2 * var(--cell)) 0 calc(0.6 * var(--cell));
+  border: 0;
+  background: var(--ink);
+}
+
+html.paper .prose strong {
+  font-weight: 620;
+}
+
+html.paper .prose li::marker {
+  color: var(--ink);
+}
+
+html.paper .prose :not(pre) > code,
+html.paper .prose pre {
+  font-family: var(--code);
+  letter-spacing: 0;
+}
+
+/* keep the lines of a paragraph evenly spaced around it */
+html.paper .prose :not(pre) > code {
+  line-height: 1;
+}
+
+/* The poster's two corner marks: top right and bottom left. */
+.corners,
+html.paper .prose pre,
+html.paper .prose blockquote {
+  --arm: calc(20 * var(--u)) calc(3 * var(--u));
+  --stem: calc(3 * var(--u)) calc(20 * var(--u));
+  --k: linear-gradient(var(--ink), var(--ink));
+  background: var(--k) 100% 0 / var(--arm) no-repeat, var(--k) 100% 0 / var(--stem) no-repeat,
+    var(--k) 0 100% / var(--arm) no-repeat, var(--k) 0 100% / var(--stem) no-repeat, var(--fill, transparent) !important;
+}
+
+/* code and quotes sit between them on plain paper */
+html.paper .prose pre,
+html.paper .prose blockquote {
+  --fill: var(--bg);
+  margin-block: calc(0.75 * var(--cell));
+  margin-left: calc(-93 * var(--u));
+  width: calc(646 * var(--u));
+  padding: calc(26 * var(--u)) calc(30 * var(--u));
+  border: 0;
+  box-shadow: none;
+}
+
+html.paper .prose pre {
+  font-size: calc(12.6 * var(--u));
+  line-height: 1.6;
+}
+
+html.paper .prose blockquote {
+  margin-left: calc(-27 * var(--u));
+  width: calc(487 * var(--u));
+}
+
+html.paper .prose table {
+  background: var(--bg);
+  font-size: calc(13.6 * var(--u));
+  line-height: 1.4;
+}
+
+/* tables are as wide as the code; on phones they scroll sideways */
+@media (min-width: 736px) {
+  html.paper .prose table {
+    display: table;
+    width: calc(646 * var(--u));
+    margin-left: calc(-93 * var(--u));
+  }
+
+  html.paper .prose :is(th, td) {
+    padding-inline: calc(7 * var(--u));
+  }
+}
+
+html.paper .prose th {
+  font-size: calc(11.6 * var(--u));
+  letter-spacing: 0.035em;
+}
+
+/* Phones: ten squares across, and type set for reading. */
+@media (max-width: 735px) {
+  html.paper {
+    --u: 1px;
+    --cell: 10vw;
+    --top: 112px;
+    --side: 22px;
+  }
+
+  html.paper body {
+    background-position: 5vw calc(var(--top) + 164px);
+  }
+
+  .sheet {
+    width: auto;
+  }
+
+  html.paper .prose {
+    width: auto;
+    margin: 72px var(--side) 0;
+    font-size: 16.5px;
+    line-height: 25px;
+  }
+
+  html.paper .prose h2 {
+    font-size: 31px;
+  }
+
+  html.paper .prose hr {
+    margin: 64px 0 22px;
+  }
+
+  html.paper .prose pre,
+  html.paper .prose blockquote {
+    width: auto;
+    margin-inline: -14px;
+    padding: 24px 20px;
+  }
+}

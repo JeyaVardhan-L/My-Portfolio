@@ -1,5 +1,5 @@
 ---
-// Recent writing on the home page: each piece with a drawing you can play
+// Not on any page right now. Posts as large cards, each with a drawing you can play
 // with (`figure:` in its front matter) and a short line (`hook:`).
 import Detect from './figures/Detect.astro';
 import Pipe from './figures/Pipe.astro';
@@ -37,7 +37,7 @@ const figures = {
               </figcaption>
             </figure>
           )}
-          <a href={url(`/writing/${p.id}/`)} data-win-link data-win-title={p.data.title}>
+          <a href={url(`/blog/${p.id}/`)}>
             <span class="plate-hook">{p.data.hook ?? p.data.title}</span>
             {p.data.hook && <span class="plate-title">{p.data.title}</span>}
             <span class="label">

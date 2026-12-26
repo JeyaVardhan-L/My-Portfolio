@@ -31,7 +31,7 @@ const og = d.cover ? (await getImage({ src: d.cover, width: 1200, format: 'jpg' 
   <article>
     <header class="wrap ph">
       <div class="ph-top label rise">
-        <a href={url('/projects/')}>← All work</a>
+        <a href={url('/projects/')}>← All projects</a>
         <span>{sideLabel[d.side]} · {monthYear(d.date)}{d.status !== 'shipped' && ` · ${d.status}`}</span>
       </div>
       <h1 class="display ph-title rise" style="--i: 1">{d.title}</h1>

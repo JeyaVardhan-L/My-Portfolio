@@ -4,6 +4,7 @@ summary: "An empirical investigation into real-time LiDAR odometry feasibility: 
 date: 2026-11-08
 tags: ["Robotics"]
 hook: "Can a small computer keep up with a LiDAR?"
+pictureAlt: "Sunlight coming through a tree onto leaves and a pale wall"
 figure: scan
 ---
 
@@ -136,4 +137,4 @@ As documented in the repository's `hardware-requirements-methodology.md`, hardwa
 
 All datasets configs, registration scripts, and test suites are openly accessible in the GitHub repository.
 
-[← back to writings](/writing/)
+[← back to the blog](/blog/)

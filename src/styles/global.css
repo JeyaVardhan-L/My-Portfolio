@@ -5,8 +5,8 @@
 @import '@fontsource/instrument-serif/400-italic.css';
 
 /* ───────────────────────── tokens ─────────────────────────
-   Software side: white paper and cobalt ink, like an engraving printed in blue.
-   Hardware side: the same pictures in cobalt rising out of black. */
+   Light: linen paper and cobalt ink, like an engraving printed in blue.
+   Dark: the same pictures in cobalt rising out of black. */
 
 :root {
   --sans: 'Inter Tight Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -51,7 +51,7 @@
   color-scheme: light;
 }
 
-:root[data-side='hardware'] {
+:root[data-theme='dark'] {
   --bg: var(--black);
   --bg-2: #11131a;
   --ink: #ecebe6;
@@ -78,7 +78,7 @@
   color-scheme: dark;
 }
 
-/* an inverted "room": black on the software side, cobalt on the hardware side */
+/* an inverted "room": black in light mode, cobalt in dark mode */
 .room {
   --bg: var(--room-bg);
   --bg-2: var(--room-bg-2);
@@ -328,12 +328,6 @@ button {
   white-space: nowrap;
 }
 
-/* side-specific visibility (from <html data-side>) */
-[data-side='software'] .hw-only,
-[data-side='hardware'] .sw-only {
-  display: none !important;
-}
-
 /* ───────────────────────── engravings (duotone) ─────────────────────────
    Any black-on-white engraving works. On white, `screen` over cobalt turns
    black lines blue and leaves the paper white; `multiply` then melts the
@@ -376,22 +370,22 @@ button {
   mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 80%, transparent 100%);
 }
 
-[data-side='hardware'] .art--hero {
+[data-theme='dark'] .art--hero {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 46%, #000 80%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 46%, #000 80%, transparent 100%);
 }
 
-[data-side='hardware'] .art--footer {
+[data-theme='dark'] .art--footer {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 46%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 46%);
 }
 
-[data-side='hardware'] .art-in {
+[data-theme='dark'] .art-in {
   background: var(--art-paper);
   mix-blend-mode: normal;
 }
 
-[data-side='hardware'] .art-in img {
+[data-theme='dark'] .art-in img {
   mix-blend-mode: multiply;
   filter: none;
 }
@@ -430,30 +424,6 @@ button {
   font-size: 10px;
   letter-spacing: 0.05em;
   fill: var(--muted);
-}
-
-/* ───────────────────────── posts (also shown inside the reading window) ───────────────────────── */
-
-.post {
-  max-width: 44rem;
-  margin-inline: auto;
-}
-
-.post-head {
-  padding-bottom: 32px;
-  margin-bottom: 40px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.post-head h1 {
-  margin-top: 16px;
-  font: 400 clamp(38px, 5vw, 64px) / 1 var(--serif);
-  letter-spacing: -0.01em;
-  color: var(--blue);
-}
-
-.post-head .lede {
-  margin-top: 18px;
 }
 
 /* ───────────────────────── prose ───────────────────────── */
@@ -564,14 +534,14 @@ button {
   color: var(--muted);
 }
 
-/* Shiki dual themes follow the side */
+/* Shiki dual themes follow the light / dark switch */
 .astro-code,
 .astro-code span {
   color: var(--shiki-light);
 }
 
-[data-side='hardware'] .astro-code,
-[data-side='hardware'] .astro-code span {
+[data-theme='dark'] .astro-code,
+[data-theme='dark'] .astro-code span {
   color: var(--shiki-dark);
 }
 
@@ -648,7 +618,7 @@ button {
   animation-timing-function: var(--ease);
 }
 
-/* the side switch: the new side blooms in like ink dropped in water */
+/* the light / dark switch: the new colours bloom in like ink dropped in water */
 html.inking::view-transition-old(root) {
   animation: none;
 }

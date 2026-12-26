@@ -3,7 +3,7 @@ title: "Air Mouse"
 summary: "A Bluetooth mouse worn as a glove. The firmware and build guide are done; the glove is not built yet."
 date: 2026-11-14
 side: hardware
-featured: true
+featured: false
 order: 8
 status: in progress
 tags: ["ESP32", "C++", "PlatformIO", "Bluetooth HID", "IMU"]

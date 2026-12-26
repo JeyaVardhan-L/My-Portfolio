@@ -4,6 +4,7 @@ summary: "Training Ultralytics YOLO11s on 8,888 aerial images with 15,018 annota
 date: 2026-11-12
 tags: ["Vision"]
 hook: "Bird or drone?"
+pictureAlt: "White birds flying in a line across a dark green forest"
 figure: detect
 ---
 
@@ -116,4 +117,4 @@ This project demonstrates practical computer vision for perimeter surveillance:
 
 All training scripts, validation configs, dataset documentation, and radar utilities are openly available in the GitHub repository.
 
-[← back to writings](/writing/)
+[← back to the blog](/blog/)

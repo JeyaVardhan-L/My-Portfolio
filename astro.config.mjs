@@ -11,8 +11,12 @@ export default defineConfig({
   site: SITE,
   base: BASE,
   integrations: [sitemap()],
-  // Idea Bucket was renamed Scripta; old links keep working.
-  redirects: { '/projects/idea-bucket': '/projects/scripta/' },
+  // Old links keep working: Idea Bucket was renamed Scripta, Writing became Blog.
+  redirects: {
+    '/projects/idea-bucket': '/projects/scripta/',
+    '/writing': '/blog/',
+    '/writing/[slug]': '/blog/[slug]',
+  },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   markdown: {
     shikiConfig: {

@@ -1,0 +1,184 @@
+---
+// The posts on the blog home page. Each picture covers six by three squares
+// of the paper.
+import { Image } from 'astro:assets';
+import { pictureOf } from '../lib/blog';
+import { hookOf, monthYear, pad, url, type Post } from '../lib/site';
+
+interface Props {
+  items: Post[];
+}
+
+const { items } = Astro.props;
+---
+
+<ol class="bl">
+  {
+    items.map((p) => (
+      <li>
+        <a href={url(`/blog/${p.id}/`)}>
+          <span class="bl-pic">
+            <Image src={pictureOf(p.id).image} alt="" widths={[400, 720, 1100]} sizes="(max-width: 735px) 100vw, 390px" />
+          </span>
+          <span class="bl-text">
+            <span class="bl-hook">{hookOf(p)}</span>
+            <span class="bl-title">{p.data.title}</span>
+          </span>
+          <time class="bl-date" datetime={p.data.date.toISOString().slice(0, 10)} aria-label={monthYear(p.data.date)}>
+            <b>{pad(p.data.date.getUTCDate())}</b>
+            {monthYear(p.data.date).split(' ')[0].slice(0, 3)}
+          </time>
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .bl {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .bl a {
+    position: relative;
+    display: grid;
+    grid-template-columns: calc(6 * var(--cell)) calc(5.4 * var(--cell)) auto;
+    column-gap: var(--cell);
+    height: calc(4 * var(--cell));
+    margin-left: var(--cell);
+    text-decoration: none;
+  }
+
+  .bl-pic {
+    display: block;
+    height: calc(3 * var(--cell));
+    background: var(--bg-2);
+  }
+
+  .bl-pic :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bl-hook,
+  .bl-title {
+    display: block;
+  }
+
+  .bl-hook {
+    margin-top: calc(-6 * var(--u));
+    font-size: calc(30 * var(--u));
+    font-weight: 430;
+    line-height: calc(34 * var(--u));
+    letter-spacing: -0.046em;
+    text-transform: lowercase;
+    text-wrap: balance;
+  }
+
+  .bl-title {
+    margin-top: calc(12 * var(--u));
+    font-size: calc(12.6 * var(--u));
+    font-weight: 530;
+    line-height: calc(16.25 * var(--u));
+    letter-spacing: 0.035em;
+    text-wrap: pretty;
+  }
+
+  .bl-date {
+    font-size: calc(13.6 * var(--u));
+    font-weight: 540;
+    line-height: calc(22 * var(--u));
+    letter-spacing: 0.03em;
+    text-transform: lowercase;
+  }
+
+  .bl-date b {
+    display: block;
+    margin-top: calc(-6 * var(--u));
+    font-size: calc(30.5 * var(--u));
+    font-weight: 520;
+    line-height: calc(34 * var(--u));
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* the poster's corner marks close around the picture you point at */
+  .bl a::before,
+  .bl a::after {
+    content: '';
+    position: absolute;
+    width: calc(20 * var(--u));
+    height: calc(20 * var(--u));
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.35s var(--ease);
+  }
+
+  .bl a::before {
+    left: calc(6 * var(--cell) - 9 * var(--u));
+    top: calc(-11 * var(--u));
+    border: solid var(--ink);
+    border-width: calc(3 * var(--u)) calc(3 * var(--u)) 0 0;
+    transform: translate(calc(-8 * var(--u)), calc(8 * var(--u)));
+  }
+
+  .bl a::after {
+    left: calc(-11 * var(--u));
+    top: calc(3 * var(--cell) - 9 * var(--u));
+    border: solid var(--ink);
+    border-width: 0 0 calc(3 * var(--u)) calc(3 * var(--u));
+    transform: translate(calc(8 * var(--u)), calc(-8 * var(--u)));
+  }
+
+  .bl a:hover::before,
+  .bl a:hover::after,
+  .bl a:focus-visible::before,
+  .bl a:focus-visible::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (max-width: 735px) {
+    .bl a {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px 24px;
+      height: auto;
+      margin: 0 var(--side) 64px;
+    }
+
+    .bl-pic {
+      grid-column: 1 / -1;
+      height: auto;
+      aspect-ratio: 2;
+    }
+
+    .bl-hook {
+      margin-top: 0;
+      font-size: 32px;
+      line-height: 36px;
+    }
+
+    .bl-title {
+      font-size: 13.5px;
+      line-height: 18px;
+    }
+
+    .bl-date {
+      font-size: 13.5px;
+      line-height: 22px;
+    }
+
+    .bl-date b {
+      margin-top: 0;
+      font-size: 29px;
+      line-height: 34px;
+    }
+
+    .bl a::before,
+    .bl a::after {
+      display: none;
+    }
+  }
+</style>
