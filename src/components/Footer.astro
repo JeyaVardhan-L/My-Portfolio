@@ -1,23 +1,32 @@
 ---
 // The bottom of every page: how to reach Jeya, then the small print, set on a
-// picture. With art, that is the engraving, printed as a night sea; without it
-// (blog and projects) it is a night scene that moves. The words sit straight on
-// the picture, which fades out of the page above them. A value left empty in
-// src/site.ts is left out.
+// picture. With art, that is the engraving, printed as a night sea whose top is a
+// line of crests; without it (blog and projects) it is a moving picture whose
+// leaves make the edge (src/scripts/scene.ts). The words sit straight on the
+// picture. A value left empty in src/site.ts is left out.
 import Art from './Art.astro';
 import Btn from './Btn.astro';
 import footerArt from '../assets/art/footer.jpg';
 import { SITE } from '../site';
 import { url } from '../lib/site';
-import scene from '../assets/footer/night.mp4?url';
-import still from '../assets/footer/night.jpg';
+import crest from '../assets/art/crest.svg?url';
+import blog from '../assets/footer/blog.mp4?url';
+import blogStill from '../assets/footer/blog.jpg';
+import projects from '../assets/footer/projects.mp4?url';
+import projectsStill from '../assets/footer/projects.jpg';
 
 interface Props {
-  /** the engraving; otherwise the night scene */
+  /** the engraving; otherwise the moving picture of the page's kind */
   art?: boolean;
 }
 
 const { art = true } = Astro.props;
+
+// shares of the picture's height, from its top: the white paper ends at `cut`,
+// the leaves down to `to` can repeat, and `shade` darkens them under the words
+const scene = Astro.url.pathname.includes('/projects')
+  ? { src: projects, still: projectsStill.src, cut: 0.27, to: 0.39, shade: 0.52 }
+  : { src: blog, still: blogStill.src, cut: 0.35, to: 0.51, shade: 0.6 };
 
 const mail = SITE.email ? `mailto:${SITE.email}` : '';
 const tel = SITE.phone ? `tel:${SITE.phone.replace(/[^\d+]/g, '')}` : '';
@@ -42,19 +51,26 @@ const pages = [
 ];
 ---
 
-<footer class:list={['ft', art ? 'ft--art' : 'ft--scene']}>
+<footer class:list={['ft', art ? 'ft--art' : 'ft--scene']} style={art ? `--crest:url("${crest}")` : `--cut:${scene.cut}`}>
   {art && <Art src={footerArt} variant="footer" />}
   {
     !art && (
-      <div class="ft-scene" data-clip aria-hidden="true">
-        <video muted loop playsinline preload="none" poster={still.src} tabindex="-1">
-          <source src={scene} type="video/mp4" />
-        </video>
+      <div
+        class="ft-scene"
+        data-scene
+        data-src={scene.src}
+        data-still={scene.still}
+        data-cut={scene.cut}
+        data-to={scene.to}
+        data-shade={scene.shade}
+        aria-hidden="true"
+      >
+        <canvas />
       </div>
     )
   }
-  <div class="wrap ft-on">
-  <section class="ft-contact" id="contact" aria-labelledby="contact-h">
+  <div class="wrap ft-on" id="contact">
+  <section class="ft-contact" aria-labelledby="contact-h">
     <div>
       <h2 class="ft-title" id="contact-h">Contact me</h2>
       <p class="ft-line">Have something that needs building? I'd like to hear about it.</p>
@@ -110,13 +126,14 @@ const pages = [
     margin-top: clamp(24px, 4vw, 56px);
   }
 
-  /* both pictures are dark, so both footers are set in the same light ink */
+  /* on a picture, the words are in light ink; the moving picture is only dark
+     once it has been drawn */
   .ft.ft--art,
-  .ft.ft--scene {
+  .ft.ft--scene:global(.is-drawn) {
     --ink: #f3f1ea;
     --ink-2: #e1e6ee;
-    --muted: #b7c4d4;
-    --rule: rgb(243 241 234 / 0.24);
+    --muted: #c3cfdc;
+    --rule: rgb(243 241 234 / 0.28);
     --blue: #f3f1ea;
     --line: #f3f1ea;
     --cobalt: #2f3d66;
@@ -126,6 +143,7 @@ const pages = [
   .ft-on {
     position: relative;
     padding-top: var(--fade);
+    scroll-margin-top: 0;
   }
 
   /* ── the engraving, printed as a night sea ── */
@@ -137,12 +155,57 @@ const pages = [
     --sea: #0e1326;
   }
 
-  .ft--art :global(.art--footer) {
+  /* its top is a line of crests, cut from the page; a paler swell runs behind */
+  .ft--art :global(.art--footer),
+  .ft--art::before {
     position: absolute;
     inset: 0;
     background: var(--sea);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+    -webkit-mask-image: var(--crest), linear-gradient(#000, #000);
+    mask-image: var(--crest), linear-gradient(#000, #000);
+    -webkit-mask-size: 1200px var(--fade), 100% calc(100% - var(--fade) + 1px);
+    mask-size: 1200px var(--fade), 100% calc(100% - var(--fade) + 1px);
+    -webkit-mask-position: 0 0, 0 100%;
+    mask-position: 0 0, 0 100%;
+    -webkit-mask-repeat: repeat-x, no-repeat;
+    mask-repeat: repeat-x, no-repeat;
+  }
+
+  .ft--art::before {
+    content: '';
+    top: calc(var(--fade) * -0.22);
+    opacity: 0.35;
+    -webkit-mask-position: 470px 0, 0 100%;
+    mask-position: 470px 0, 0 100%;
+  }
+
+  /* the sea moves as the reader scrolls it into view */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ft--art :global(.art--footer) {
+        animation: swell linear both;
+        animation-timeline: view();
+      }
+
+      .ft--art::before {
+        animation: swell-behind linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+
+  @keyframes swell {
+    to {
+      -webkit-mask-position: -260px 0, 0 100%;
+      mask-position: -260px 0, 0 100%;
+    }
+  }
+
+  @keyframes swell-behind {
+    to {
+      -webkit-mask-position: 650px 0, 0 100%;
+      mask-position: 650px 0, 0 100%;
+    }
   }
 
   .ft--art :global(.art--footer .art-in) {
@@ -170,37 +233,72 @@ const pages = [
     color: var(--ink-2);
   }
 
-  /* ── the night scene: the paper gives way to its sky ── */
+  /* ── the moving picture ── */
   .ft--scene {
-    --sky: #073451;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      color-mix(in srgb, var(--sky) 12%, transparent) calc(var(--fade) * 0.25),
-      color-mix(in srgb, var(--sky) 45%, transparent) calc(var(--fade) * 0.55),
-      color-mix(in srgb, var(--sky) 82%, transparent) calc(var(--fade) * 0.8),
-      var(--sky) var(--fade)
-    );
-  }
-
-  .ft--scene .ft-on {
-    padding-bottom: clamp(200px, 22vw, 440px);
+    /* the picture is 16:9, and never narrower than the player draws it */
+    --pic: max(56.25vw, 720px);
+    min-height: var(--pic);
   }
 
   .ft-scene {
     position: absolute;
-    inset: auto 0 0;
-    height: min(max(56.25vw, 340px), calc(100% - var(--fade) / 2));
+    inset: 0;
+    overflow: hidden;
   }
 
-  .ft-scene video {
+  .ft-scene canvas {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: 50% 100%;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 34%);
-    mask-image: linear-gradient(to bottom, transparent, #000 34%);
+  }
+
+  /* the words start under the lowest dip of the leaves, in a column at each
+     side; the middle is left to whoever lives there */
+  .ft--scene .ft-on {
+    padding-top: calc(var(--pic) * var(--cut));
+    padding-bottom: 32px;
+  }
+
+  @media (min-width: 821px) {
+    .ft--scene .ft-contact,
+    .ft--scene .ft-base {
+      grid-template-columns: minmax(0, 380px) minmax(0, 360px);
+      justify-content: space-between;
+    }
+
+    .ft--scene .ft-title {
+      font-size: clamp(48px, 5vw, 74px);
+      white-space: nowrap;
+    }
+
+    .ft--scene .ft-ways a {
+      min-height: 46px;
+    }
+
+    .ft--scene .ft-base {
+      display: grid;
+      align-items: center;
+      gap: 6px 40px;
+      margin-top: 28px;
+    }
+
+    .ft--scene .ft-time {
+      grid-column: 2;
+    }
+
+    .ft--scene .ft-fine {
+      margin-top: 14px;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .ft--scene {
+      --pic: 506px;
+    }
+
+    .ft--scene .ft-on {
+      padding-bottom: calc(var(--pic) * 0.46);
+    }
   }
 
   .ft-contact {

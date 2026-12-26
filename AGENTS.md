@@ -42,7 +42,9 @@ changes: edit Markdown, images and `src/site.ts` only.
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | The link preview (the card shown when the address is shared) | `public/og.png`, 1200×630 |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
-| The night scene under "Contact me" on blog and project pages | `src/assets/footer/night.mp4` (silent loop, about 1 MB) and `night.jpg` (its first frame) |
+| The moving footers | `src/assets/footer/blog.*` (cat and duck, on blog pages) and `projects.*` (water wheel, on project pages): a silent `.mp4` painted on white paper, its first frame as `.jpg`, and its sound as `.m4a`. Drawn by `src/scripts/scene.ts` |
+| The Sound switch in the header | `src/scripts/sound.ts` |
+| The wave crests at the top of the other pages' footer | `src/assets/art/crest.svg` |
 | Colours and fonts | `src/styles/global.css` |
 | Templates to copy | `templates/project/`, `templates/blog-post.md` |
 
@@ -225,10 +227,15 @@ real ones. Commit as `Add inspiration`.
   used on the opening screen or the link preview.
 - Every page ends with "Contact me": "Book a call" first, then email, and a
   list of every way to reach Jeya. The words sit straight on the footer picture,
-  with no box or band behind them. Elsewhere the picture is the footer
-  engraving printed as a night sea (faint behind the words, stronger below). On
-  blog and project pages it is a looping night scene Jeya chose (the video in
-  `Footer.astro`). Both fade out of the page and use light text in either theme.
+  with no box or band behind them, in light text in either theme. Every footer's
+  top edge is uneven and made of its own picture, never a straight fade.
+  Elsewhere that picture is the engraving printed as a night sea, with curling
+  crests that drift as the reader scrolls. On blog and project pages it is a
+  video Jeya made: the white paper is cut away as it plays, so the leaves are
+  the edge and the page shows between them. The leaves are shaded under the
+  words, and the middle is left to the cat, the duck or the wheel.
+- Sound is off until the reader turns it on with the header switch. It plays the
+  water wheel on project pages and rain everywhere else, and is remembered.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
   links that leave the site. The header underlines the current page with the
