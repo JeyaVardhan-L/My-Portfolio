@@ -1,49 +1,33 @@
 ---
 title: "LedgerLab"
-summary: "A blockchain in the browser that you can tamper with, mine and attack, to see exactly why the chain breaks."
+summary: "A blockchain in the browser that you can edit, mine and break, to see exactly why one change ruins every block after it."
 date: 2025-10-25
 side: software
 featured: false
-order: 12
-tags: ["TypeScript","React","SHA-256","Playwright"]
+order: 15
+tags: ["TypeScript", "React", "SHA-256", "Playwright"]
 repo: "https://github.com/JeyaVardhan-L/LedgerLab"
 cover: ./cover.png
 demo: "https://jeyavardhan-l.github.io/LedgerLab/"
 specs:
-  - { label: "Hashing", value: "SHA-256" }
-  - { label: "Shows", value: "avalanche, proof of work, tampering, 51% attack" }
-  - { label: "Tests", value: "20 unit + Playwright E2E" }
+  - { label: "Labs", value: "Hash, block, chain, guided lessons" }
+  - { label: "Hashing", value: "SHA-256, written by hand" }
+  - { label: "Tests", value: "42 unit, 3 in a real browser" }
 ---
 
-## Overview
+Blockchains are usually explained with diagrams. LedgerLab lets you break one. Change a word in an old block and watch it, and every block after it, turn invalid.
 
-**LedgerLab** is an open-source, interactive browser-based educational laboratory engineered to demystify how decentralized blockchains, cryptographic hashing, and consensus mechanisms work under the hood. 
+## The labs
 
-Instead of treating blockchains as financial instruments or opaque abstractions, LedgerLab provides an interactive state machine where learners can experiment with data structures, tamper with historical blocks, and observe mathematical consequences in real time.
+1. **Hash Lab.** Type anything and see its SHA-256 hash. Change one letter and about half of the 256 bits flip.
+2. **Block Lab.** Edit a block until its hash no longer matches, then mine it: search for a number that gives the hash enough leading zeros.
+3. **Blockchain Lab.** Tamper with a chain of four blocks, then repair it by mining again from the first broken one.
+4. **Lessons.** Guided steps with hints, and a question about 51% attacks.
 
-- **Primary Languages**: TypeScript, React
-- **Test Suite**: 20 unit tests, Playwright End-to-End verified
+## Why I wrote my own SHA-256
 
----
+The browser has one built in, but it only answers asynchronously. The labs hash on every keystroke and thousands of times while mining, so a plain function kept the code simple. It is checked against published test vectors and against Node's own implementation.
 
-## The 4-Stage Laboratory Journey
+## Limits
 
-LedgerLab offers structured, numbered interactive experiments:
-
-### 1. Cryptographic Hashes & The Avalanche Effect (Stage 01)
-Demonstrates the SHA-256 cryptographic hash function. Users type arbitrary plaintext and observe that the 256-bit hexadecimal digest remains strictly fixed at 64 characters, and changing even a single bit in the input scrambles >50% of the output digest (the cryptographic avalanche effect).
-
-### 2. Block Structure & Proof-of-Work Mining (Stage 02)
-Packages payload data with a timestamp, sequential index, and arbitrary integer nonce. Deliberately tampering with payload data causes the block's current hash to diverge from its required difficulty target (e.g., hash prefix matching `0000...`). Users trigger the simulated miner to witness client-side CPU loops searching for a nonce satisfying the difficulty target.
-
-### 3. The Blockchain & Cascading Invalidation (Stage 03)
-Chains sequential blocks together where each child block cryptographically embeds the `previous_hash` of its parent. Tampering with historical Block #1 immediately breaks its hash, severing the link to Block #2, which in turn invalidates Block #3, visually demonstrating why blockchain data is immutably anchored through backwards-referential cryptographic hashes.
-
-### 4. Attack, Defense & Distributed Consensus (Stage 04)
-Allows users to attempt rewriting history by re-mining invalidated blocks sequentially, demonstrating why computational work makes altering confirmed blocks practically impossible against a distributed network.
-
----
-
-## Verification & Status
-
-- **Status**: Implemented and verified with both unit test suites and Playwright end-to-end browser tests.
+There is no network, no wallet and no real currency. Repairing a chain is easy here because you hold all the computing power. The lessons explain why that isn't true on a real network, but the app doesn't simulate one.

@@ -1,10 +1,11 @@
 ---
 title: "Air Mouse"
-summary: "A glove that works as a Bluetooth mouse: point at the screen and the cursor follows your hand, let go and you can type."
+summary: "A Bluetooth mouse worn as a glove. The firmware and build guide are done; the glove is not built yet."
 date: 2026-11-14
 side: hardware
 featured: true
-order: 7
+order: 8
+status: in progress
 tags: ["ESP32", "C++", "PlatformIO", "Bluetooth HID", "IMU"]
 repo: "https://github.com/JeyaVardhan-L/Air_Mouse"
 demo: "https://jeyavardhan-l.github.io/Air_Mouse/"
@@ -17,6 +18,8 @@ specs:
 ---
 
 Curl two fingers, point at the screen, and the cursor follows your hand. Let go of the palm button and it stays put, so you can type without taking the glove off. It pairs like any Bluetooth mouse: no dongle, no driver.
+
+The firmware, wiring and step-by-step build guide are done. The glove itself is not built yet, so the figures above are design targets and there are no measurements.
 
 ## How you use it
 

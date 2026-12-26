@@ -1,40 +1,46 @@
 ---
 title: "TVC rocket"
-summary: "An electric rocket that steers by tilting its own thrust, built in two phases, with an open build guide, printable parts and interactive tools."
+summary: "A self-balancing electric rocket, designed and simulated but not built yet, with flight code in C."
 date: 2026-11-10
-side: hardware
+side: both
 featured: true
-order: 6
+order: 1
 status: in progress
-tags: ["Teensy 4.1", "C++", "PID control", "three.js", "CAD"]
+tags: ["Python", "MuJoCo", "C", "Teensy 4.1", "Control", "Reinforcement learning", "CAD"]
 repo: "https://github.com/JeyaVardhan-L/Single-Thrust-Vector-Controlled-Rocket"
 demo: "https://jeyavardhan-l.github.io/Single-Thrust-Vector-Controlled-Rocket/"
 cover: ./cover.png
+gallery:
+  - { src: ./push-test.png, caption: "Simulation, not footage. Three controllers just after a sideways push of 1 N (top) and 2 N (bottom)." }
 specs:
-  - { label: "Phase 1", value: "MC-1, a monocopter steered by four vanes" }
-  - { label: "Phase 2", value: "RK-1, coaxial motors on a 2-axis gimbal" }
-  - { label: "Flight computer", value: "Teensy 4.1" }
-  - { label: "Printed parts", value: "18 STL files" }
+  - { label: "Stage", value: "Designed and simulated, not built" }
+  - { label: "Best controller", value: "PID, 88.9% of 1,400 simulated flights" }
+  - { label: "Flight code", value: "C for a Teensy 4.1, no dynamic memory" }
+  - { label: "Vehicle", value: "RK-1, 1.11 kg from CAD" }
 ---
 
-The goal is an electric thrust-vector-controlled rocket: two coaxial brushless motors on a gear-driven gimbal, steered by servos, standing on four splayed legs. It is built in two phases so that the expensive mistakes happen on a cheap vehicle first.
+RK-1 has no fins and no wings. It stands on the thrust of two contra-rotating propellers and stays upright only because the program keeps aiming that thrust, 100 times a second.
 
-## Phase 1: MC-1, the monocopter
+No vehicle has been built or flown yet. What exists is the CAD, a physics simulator, three controllers compared on the same test, and the flight program in C.
 
-One motor, one propeller, and four servo-driven vanes in the prop wash. It exists to prove the flight computer, the attitude estimate, the control loop, the actuators, logging, failsafes and the operating procedures on something I can crash without losing much.
+## Which controller flies best
 
-## Phase 2: RK-1, the rocket
+Each controller had to hover and land on a pad in the same 1,400 held-out cases: tilted starts, pushes, wind, noisy sensors, slow servos and wrong mass estimates. I froze the test before the learned controller existed.
 
-The main goal. It reuses Phase 1's electronics, software core and procedures, and adds the 2-axis gimbal with a 2:1 gear stage.
+| Controller | Success |
+| --- | --- |
+| PID | 88.9% |
+| LQR | 83.4% |
+| PPO (reinforcement learning) | 58.5% |
 
-## The build guide
+The learned controller lost to the classical ones. It had a laptop-sized training budget, and I did not try a larger one.
 
-Everything is open and runs in the browser:
+## From Python to flight code
 
-- **Rocket and monocopter viewers.** Inspect every part, explode the assembly, move the gimbal live.
-- **Assembly wizard.** Step-by-step build with the current step highlighted on the model.
-- **PID lab.** A single-axis attitude controller with adjustable gains, latency, actuator lag and noise.
-- **Gimbal and sizing calculators.** Thrust, lever arm, gear ratio, servo torque, mass budget and hover endurance.
-- **Wiring and parts.** Block diagrams, Teensy 4.1 pin maps and a searchable bill of materials.
+The PID controller is ported to C for a Teensy 4.1, with a safety supervisor and a hardware watchdog. Run against the simulator, the C code gives the same outcome as the Python version in all 1,400 cases. It builds for the Teensy but has never run on a board.
 
-The 3D models are procedural three.js code driven by one parameter file, and they mirror the Fusion CAD tree. The printable parts are 18 separate STL files.
+## Where it breaks
+
+Pushes are the weak point. Above about 1.9 N nothing lands, and even PID recovers from only 43% of pushes between 0.5 and 3 N.
+
+Thrust, motor lag and drag are still estimates. The next steps are to print one gimbal, measure it on the bench, and put the real numbers back into the simulator.

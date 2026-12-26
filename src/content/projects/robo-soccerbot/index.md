@@ -1,78 +1,38 @@
 ---
 title: "Robo soccer bot"
-summary: "A four-wheel-drive competition robot driven by an Arduino, two 43 A motor drivers and a 2.4 GHz radio."
+summary: "A four-wheel robot built to push a ball around a pitch, and the redesign now taking shape in CAD."
 date: 2026-02-27
 side: hardware
 featured: false
-order: 9
-tags: ["Arduino","C++","Motor drivers","RF"]
+order: 18
+status: in progress
+tags: ["Arduino", "C++", "Motor drivers", "RF", "CAD"]
 repo: "https://github.com/JeyaVardhan-L/Robo_Soccerbot"
+demo: "https://jeyavardhan-l.github.io/Robo_Soccerbot/"
 cover: ./cover.png
 specs:
-  - { label: "MCU", value: "ATmega328P (Arduino Uno)" }
-  - { label: "Drivers", value: "2 × BTS7960, 43 A" }
-  - { label: "Drive", value: "4WD, differential steering" }
-  - { label: "Radio", value: "FlySky 2.4 GHz, PWM decoding" }
+  - { label: "First robot", value: "Built; 4 motors, 300 RPM, 3S LiPo" }
+  - { label: "Drivers", value: "2 × BTS7960" }
+  - { label: "Control", value: "Arduino Uno, FlySky 2.4 GHz radio" }
+  - { label: "Redesign", value: "CAD only, nothing made yet" }
 ---
 
-## Overview
+My team built the first robot to a competition's rules: under 4 kg, inside 40 cm, and pushing only, with no grabbing the ball. An Arduino reads the radio and drives the left and right wheels separately to steer.
 
-The **Robo Soccer Bot** repository documents the complete end-to-end engineering journey of designing, fabricating, wiring, and programming a competition-ready mobile robot built for competitive robotics tournaments.
+The picture above is the redesign. It exists in CAD, and nothing has been printed or cut yet.
 
-The robot features high-torque differential drive mechanics, high-current power switching, real-time 2.4GHz RC radio decoding, and firmware written in C++ for the Arduino platform.
+## What went wrong
 
-- **Primary Controller**: Arduino Uno (ATmega328P)
-- **Power Electronics**: Dual BTS7960 43A High-Power H-Bridge Motor Drivers
-- **Actuators**: 4x High-Torque Metal Gear DC Motors (300 RPM)
-- **Power Supply**: 3S Lithium Polymer (LiPo) Battery (11.1V, high discharge C-rating)
-- **Control Interface**: FlySky FS-i6 2.4GHz 6-Channel Transmitter & FS-iA6B Receiver
+**The radio lied about its range.** I assumed the receiver sent pulses from 1000 to 2000 microseconds. The controls felt compressed and steered unevenly. When I measured the signal, it only ran from 1200 to 1800. Mapping the real range fixed both problems.
 
----
+**Then it steered backwards.** Pushing the stick right turned the robot left. One minus sign in the firmware fixed it, with no rewiring.
 
-## Hardware Architecture & Electrical Challenges
+## What the final firmware does
 
-```
-[ FlySky 2.4GHz Transmitter ]
-              │ (RF Signal)
-              ▼
-[ FlySky FS-iA6B Receiver ] 
-              │ (PWM Channels)
-              ▼
-    [ Arduino Uno Microcontroller ]
-              │ (Direction Pins + PWM Speed)
-              ├──────────────────────────────┐
-              ▼                              ▼
-[ Left BTS7960 Driver (43A) ]   [ Right BTS7960 Driver (43A) ]
-              │                              │
-              ▼                              ▼
-    [ 2x Left DC Motors ]          [ 2x Right DC Motors ]
-              ▲                              ▲
-              └──────────────┬───────────────┘
-                             │
-                  [ 3S LiPo Battery 11.1V ]
-```
+- Speeds up gradually, so the motors don't pull a sudden spike of current.
+- Brakes when the stick is centred, so the robot holds its place in a collision.
+- Stops the motors if the radio signal is lost.
 
-### 1. High-Current Inductive Spike Protection
-Four 300 RPM DC motors drawing stall currents under rapid direction reversal can easily induce destructive back-EMF voltage spikes and brown out the 5V logic rail.
-- Utilized industrial-grade BTS7960 H-bridges featuring integrated heatsinks and MOSFET thermal shutdown protection.
-- Separated high-power motor ground returns from sensitive microcontroller signal grounds (common-point star grounding).
+## Why redesign it
 
-### 2. Microsecond PWM Signal Decoding
-The Arduino firmware captures pulse-width modulation signals (1000µs – 2000µs range with a 1500µs neutral deadzone) directly from the FlySky receiver channels.
-- Implemented deadband thresholding in C++ (`abs(pwm - 1500) < DEADZONE`) to eliminate motor hum and jitter while resting at neutral stick positions.
-- Mapped analog stick deflections into differential steering velocity curves:
-
-```cpp
-int forwardSpeed = map(ch2_pulse, 1500 + DEADZONE, 2000, 0, 255);
-int turnOffset   = map(ch1_pulse, 1000, 2000, -128, 128);
-
-int leftMotorPWM  = constrain(forwardSpeed + turnOffset, -255, 255);
-int rightMotorPWM = constrain(forwardSpeed - turnOffset, -255, 255);
-```
-
----
-
-## Verification & Status
-
-- **Status**: Fabricated, programmed, and field-tested in live competition matches.
-- **Documentation**: Includes complete schematic wiring diagrams, hardware component breakdowns, and firmware revision history in the repository.
+In the first new layout, hits went straight into the gearboxes. The next versions add a bent bumper outside the wheels and a folded sheet-metal body.

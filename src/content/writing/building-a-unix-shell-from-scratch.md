@@ -239,4 +239,4 @@ Building ForgeShell provided clear architectural lessons:
 
 All source code, Makefiles, and test suites for ForgeShell are openly available on GitHub.
 
-[← back to writings](/blog)
+[← back to writings](/writing/)

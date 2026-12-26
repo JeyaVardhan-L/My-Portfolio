@@ -7,7 +7,9 @@ featured: false
 order: 11
 tags: ["Python", "PyTorch", "YOLO11", "Computer vision"]
 repo: "https://github.com/JeyaVardhan-L/Train-YOLO-with-custom-Dataset"
-cover: ./cover.png
+cover: ./cover.jpg
+gallery:
+  - { src: ./tern-mistake.jpg, caption: "A mistake: this tern is labelled as an aircraft with 83% confidence." }
 specs:
   - { label: "Model", value: "YOLO11s, fine-tuned" }
   - { label: "Data", value: "8,888 images, 15,018 labels" }

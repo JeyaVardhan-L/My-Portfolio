@@ -1,13 +1,13 @@
 ---
 title: "Bare-Metal Sensor Fusion on STM32: From IMU Registers to Browser 3D Telemetry"
-summary: "Building a zero-latency flight telemetry pipeline: configuring MPU6050 sensor ranges on an STM32 Blue Pill, integrating gyro rates for 3D attitude, bypassing missing adapters with a hijacked Arduino Uno USB-UART bridge, and streaming real-time orientation into Three.js via the Web Serial API."
+summary: "Building a live flight telemetry pipeline: configuring MPU6050 sensor ranges on an STM32 Blue Pill, integrating gyro rates for 3D attitude, bypassing missing adapters with a hijacked Arduino Uno USB-UART bridge, and streaming real-time orientation into Three.js via the Web Serial API."
 date: 2026-11-11
 tags: ["Embedded"]
 ---
 
 When developing flight controllers and robotic gimbals, acquiring real-time spatial attitude—pitch, roll, and yaw—is a foundational requirement. Many hobby projects rely on bulky desktop Python scripts or intermediary native software to visualize telemetry.
 
-In the **STM32 Flight Telemetry** project, my objective was to construct a responsive, zero-latency telemetry pipeline connecting bare microcontroller hardware directly to a 3D browser visualizer:
+In the **STM32 Flight Telemetry** project, my objective was to construct a responsive telemetry pipeline connecting bare microcontroller hardware directly to a 3D browser visualizer:
 
 1. Interface an **STM32F103C8T6** ("Blue Pill") ARM Cortex-M3 microcontroller with an **InvenSense MPU6050** 6-axis IMU over I2C.
 2. Configure digital low-pass filtering and sensitivity ranges on the IMU for minimal phase delay.
@@ -167,4 +167,4 @@ The resulting dashboard delivers fluid, responsive 60 FPS 3D tracking that mirro
 
 All firmware files, circuit wiring diagrams (`assets/Circuit.png`), and the dashboard code are openly available in the GitHub repository.
 
-[← back to writings](/blog)
+[← back to writings](/writing/)

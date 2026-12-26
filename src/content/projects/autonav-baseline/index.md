@@ -4,7 +4,7 @@ summary: "Measures which LiDAR and which onboard computer can run real-time LiDA
 date: 2026-10-07
 side: software
 featured: true
-order: 1
+order: 3
 tags: ["Python", "GICP", "small_gicp", "LiDAR", "Benchmarking"]
 repo: "https://github.com/JeyaVardhan-L/lidar-compute-sizing"
 cover: ./cover.png

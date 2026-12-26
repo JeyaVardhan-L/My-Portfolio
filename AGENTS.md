@@ -19,7 +19,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | --- | --- |
 | A project | `src/content/projects/<slug>/` — one folder per project |
 | Its text | `src/content/projects/<slug>/index.md` |
-| Its cover | `src/content/projects/<slug>/cover.png` (currently a placeholder; Jeya replaces it) |
+| Its cover | `src/content/projects/<slug>/cover.png` or `cover.jpg` (a real photo, screenshot or render from the project) |
 | Its diagram | `src/content/projects/<slug>/diagram.svg` (optional, animated, shown as "Fig. 1") |
 | Its extra images | same folder, listed under `gallery:` |
 | Writing | `src/content/writing/<slug>.md` |

@@ -4,10 +4,10 @@ summary: "A two-layer neural network in plain NumPy that teaches itself to play 
 date: 2026-11-24
 side: software
 featured: false
-order: 3
+order: 6
 tags: ["Python", "NumPy", "Deep Q-learning", "Reinforcement learning"]
-repo: "https://github.com/JeyaVardhan-L/Neural-netowrk-plays-snake"
-demo: "https://jeyavardhan-l.github.io/Neural-netowrk-plays-snake/"
+repo: "https://github.com/JeyaVardhan-L/neural-network-plays-snake"
+demo: "https://jeyavardhan-l.github.io/neural-network-plays-snake/"
 cover: ./cover.png
 specs:
   - { label: "Network", value: "11 → 64 → 3, 963 parameters" }

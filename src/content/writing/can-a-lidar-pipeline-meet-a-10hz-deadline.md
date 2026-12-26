@@ -134,4 +134,4 @@ As documented in the repository's `hardware-requirements-methodology.md`, hardwa
 
 All datasets configs, registration scripts, and test suites are openly accessible in the GitHub repository.
 
-[← back to writings](/blog)
+[← back to writings](/writing/)

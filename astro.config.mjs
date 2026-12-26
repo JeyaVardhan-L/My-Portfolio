@@ -11,6 +11,8 @@ export default defineConfig({
   site: SITE,
   base: BASE,
   integrations: [sitemap()],
+  // Idea Bucket was renamed Scripta; old links keep working.
+  redirects: { '/projects/idea-bucket': '/projects/scripta/' },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   markdown: {
     shikiConfig: {

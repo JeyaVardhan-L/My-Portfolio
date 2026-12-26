@@ -4,7 +4,7 @@ summary: "A physics-informed neural network that predicts a damped spring from t
 date: 2026-11-22
 side: software
 featured: false
-order: 4
+order: 7
 tags: ["Python", "PyTorch", "NumPy", "PINN", "JavaScript"]
 repo: "https://github.com/JeyaVardhan-L/Physics-informed-neural-network"
 demo: "https://jeyavardhan-l.github.io/Physics-informed-neural-network/"

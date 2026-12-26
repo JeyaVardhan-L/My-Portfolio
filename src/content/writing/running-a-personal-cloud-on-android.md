@@ -133,4 +133,4 @@ Building Batcave_Cloud demonstrated that thoughtful, minimalist software archite
 
 All application code, blueprints, and test suites are openly available on GitHub.
 
-[← back to writings](/blog)
+[← back to writings](/writing/)

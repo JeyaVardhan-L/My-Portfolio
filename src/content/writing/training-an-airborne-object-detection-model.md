@@ -114,4 +114,4 @@ This project demonstrates practical computer vision for perimeter surveillance:
 
 All training scripts, validation configs, dataset documentation, and radar utilities are openly available in the GitHub repository.
 
-[← back to writings](/blog)
+[← back to writings](/writing/)
