@@ -1,5 +1,5 @@
 ---
-// The gallery: pictures on a sphere that sits on the page. It turns as you
+// The /gallery/ page: pictures on a sphere that sits on the page. It turns as you
 // scroll past, you can drag to spin it, and a click opens a picture large.
 //
 // Photos come from src/assets/gallery/. Until there are any, the pictures
@@ -51,10 +51,10 @@ const tile = Math.sqrt((4 * Math.PI) / Math.max(count, 1)) * 0.86;
 
 {
   count > 0 && (
-    <section class="wrap section">
+    <section class="wrap gal-page">
       <div class="gal">
         <div class="gal-text">
-          <h2 class="h-serif">Gallery</h2>
+          <h1 class="h-serif">Gallery</h1>
           <p class="gal-note">
             {own.length ? 'Builds, tests and places.' : 'Every picture from the projects, on one sphere.'} Drag to spin it, click a picture to open it.
           </p>
@@ -277,6 +277,10 @@ const tile = Math.sqrt((4 * Math.PI) / Math.max(count, 1)) * 0.86;
 </script>
 
 <style>
+  .gal-page {
+    padding-top: clamp(32px, 7vw, 96px);
+  }
+
   .gal {
     display: grid;
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);

@@ -9,22 +9,19 @@ tags: ["C++", "STM32", "I²C", "Sensor fusion", "Web Serial", "Three.js"]
 repo: "https://github.com/JeyaVardhan-L/STM32-Flight_Telemetry"
 demo: "https://jeyavardhan-l.github.io/STM32-Flight_Telemetry/?demo"
 cover: ./cover.jpg
-gallery:
-  - { src: ./bench-test.jpg, caption: "The first bench test: tilting the board while the model on the laptop follows." }
 specs:
   - { label: "Board", value: "STM32F103 Blue Pill, 72 MHz" }
   - { label: "Sensor", value: "MPU6050 over I²C, read at 100 Hz" }
   - { label: "Fusion", value: "Complementary filter, 98% gyro" }
   - { label: "Link", value: "115,200 baud, straight into the browser" }
 home:
-  clip: ./clip.jpg
-  caption: "The first bench test. I tilt the board and the model on the laptop follows."
+  caption: "The board on its breadboard, and the live view playing its demo flight."
   stat: { value: "100", label: "sensor readings a second, turned into tilt on the chip itself" }
 ---
 
 Tilt the board and the aircraft on the screen tilts with it. An STM32 reads a motion sensor 100 times a second, works out pitch, roll and yaw on the chip, and streams them over USB. The browser reads the port directly, so there is nothing to install and no server in between.
 
-The first version came together in one evening with parts from a local shop. There is a [video of that test](https://github.com/JeyaVardhan-L/STM32-Flight_Telemetry/blob/main/assets/hardware-test.mp4), and the live site plays a demo flight if you don't have the board.
+The first version came together in one evening with parts from a local shop. The live site plays a demo flight if you don't have the board.
 
 ## The missing adapter
 

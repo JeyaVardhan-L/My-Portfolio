@@ -1,39 +1,67 @@
 ---
-import Base from '../../layouts/Base.astro';
-import ProjectRows from '../../components/ProjectRows.astro';
-import { getProjects } from '../../lib/site';
+import Blog from '../../layouts/Blog.astro';
+import BlogList from '../../components/BlogList.astro';
+import Poster from '../../components/Poster.astro';
+import { coloursOf } from '../../lib/blog';
+import { coverPathOf, getProjects, monthYear, sideLabel, url, year } from '../../lib/site';
 import { SITE } from '../../site';
 
 const projects = await getProjects();
+// the poster shows whichever project is first
+const lead = projects.find((p) => p.data.cover)!;
+const open = projects.filter((p) => p.data.status === 'in progress').length;
+const rows = projects.map((p) => ({
+  href: url(`/projects/${p.id}/`),
+  image: p.data.cover,
+  hook: p.data.title,
+  title: p.data.summary,
+  date: p.data.date,
+  // projects span more than one year, so month over year
+  stamp: [monthYear(p.data.date).slice(0, 3).toLowerCase(), year(p.data.date)] as [string, number],
+  note: [sideLabel[p.data.side], p.data.status === 'shipped' ? '' : p.data.status].filter(Boolean).join(' · '),
+  repo: p.data.repo,
+}));
 ---
 
-<Base title="Projects" description={`Projects by ${SITE.name}.`}>
-  <header class="wrap head">
-    <p class="label rise">{projects.length} projects</p>
-    <h1 class="display rise" style="--i: 1">Projects</h1>
-    <p class="lede rise" style="--i: 2">
-      Things I have built or am still working on, from servers and neural networks to rockets and robots.
-    </p>
-  </header>
-  <section class="wrap">
-    <div class="rows-top"><ProjectRows items={projects} /></div>
-  </section>
-</Base>
+<Blog title="Projects" description={`Projects by ${SITE.name}.`}>
+  <div class="sheet">
+    <Poster
+      series="Projects"
+      year={year(new Date(Math.max(...projects.map((p) => p.data.date.valueOf()))))}
+      picture={lead.data.cover!}
+      alt={`${lead.data.title}, cover image`}
+      whole
+      colours={await coloursOf(coverPathOf(lead.id)!)}
+      headline="things I build"
+      main
+      figures={[
+        { n: projects.length, label: 'the projects' },
+        { n: open, label: 'still open' },
+      ]}
+      arrow={{ href: '#list', label: 'Go to the list', down: true }}
+    >
+      <p>Things I have built or am still working on, from servers and neural networks to rockets and robots.</p>
+      <p>Pick a picture to see how it works.</p>
+      <Fragment slot="foot">
+        <b>Builds</b>
+        <p>Code : <a href={SITE.github}>GitHub</a></p>
+      </Fragment>
+    </Poster>
+    <section id="list" aria-label="All projects">
+      <BlogList items={rows} />
+    </section>
+  </div>
+</Blog>
 
 <style>
-  .head {
-    padding-block: clamp(48px, 9vw, 112px) 56px;
+  #list {
+    margin-top: calc(3 * var(--cell));
+    scroll-margin-top: var(--cell);
   }
 
-  .head .display {
-    margin-top: 24px;
-  }
-
-  .head .lede {
-    margin-top: 28px;
-  }
-
-  .rows-top {
-    border-top: 1px solid var(--rule);
+  @media (max-width: 735px) {
+    #list {
+      margin-top: 72px;
+    }
   }
 </style>

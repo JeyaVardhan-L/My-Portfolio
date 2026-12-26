@@ -1,4 +1,5 @@
 ---
+import { MARK } from '../lib/mark.mjs';
 import { url } from '../lib/site';
 import { SITE } from '../site';
 
@@ -7,15 +8,27 @@ const path = Astro.url.pathname.slice(base.length) || '/';
 const links = [
   { href: '/projects/', label: 'Projects' },
   { href: '/blog/', label: 'Blog' },
-  { href: '/about/', label: 'About' },
+  { href: '/gallery/', label: 'Gallery' },
 ];
+// the home page wears the hand-drawn mark, every other page the name
+const home = path === '/';
 ---
 
-<header class="hd">
+<header class:list={['hd', { 'hd--home': home }]}>
   <div class="wrap hd-bar">
-    <a class="hd-brand" href={url('/')}>
-      <i aria-hidden="true"></i>
-      <span>{SITE.name}</span>
+    <a class="hd-brand" href={url('/')} aria-label={home ? SITE.name : undefined}>
+      {
+        home ? (
+          <svg class="hd-mark" viewBox="0 0 100 84" aria-hidden="true">
+            {MARK.map((d) => <path d={d} />)}
+          </svg>
+        ) : (
+          <>
+            <i aria-hidden="true" />
+            <span>{SITE.name}</span>
+          </>
+        )
+      }
     </a>
     <nav class="hd-nav" aria-label="Primary">
       {
@@ -63,6 +76,21 @@ const links = [
     width: 11px;
     height: 11px;
     background: var(--blue);
+  }
+
+  .hd--home .hd-bar {
+    padding-block: 10px;
+  }
+
+  .hd-mark {
+    width: 54px;
+    height: 45px;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 4.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
   }
 
   .hd-nav {

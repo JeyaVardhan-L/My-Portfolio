@@ -11,8 +11,10 @@ export default defineConfig({
   site: SITE,
   base: BASE,
   integrations: [sitemap()],
-  // Old links keep working: Idea Bucket was renamed Scripta, Writing became Blog.
+  // Old links keep working: Idea Bucket was renamed Scripta, Writing became
+  // Blog, and About is now the top of the home page.
   redirects: {
+    '/about': '/#about',
     '/projects/idea-bucket': '/projects/scripta/',
     '/writing': '/blog/',
     '/writing/[slug]': '/blog/[slug]',

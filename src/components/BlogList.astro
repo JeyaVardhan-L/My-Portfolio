@@ -1,34 +1,57 @@
 ---
-// The posts on the blog home page. Each picture covers six by three squares
-// of the paper.
+// The list on the blog and projects pages. Each picture covers six by three
+// squares of the paper.
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
-import { pictureOf } from '../lib/blog';
-import { hookOf, monthYear, pad, url, type Post } from '../lib/site';
+import { monthYear, pad } from '../lib/site';
+
+export interface Row {
+  href: string;
+  image?: ImageMetadata;
+  /** the large line */
+  hook: string;
+  /** the small line under it */
+  title: string;
+  date: Date;
+  /** the large and small lines of the date; day over month if not given */
+  stamp?: [string | number, string | number];
+  note?: string;
+  repo?: string;
+}
 
 interface Props {
-  items: Post[];
+  items: Row[];
 }
 
 const { items } = Astro.props;
+const short = (d: Date) => monthYear(d).split(' ')[0].slice(0, 3);
 ---
 
 <ol class="bl">
   {
     items.map((p) => (
       <li>
-        <a href={url(`/blog/${p.id}/`)}>
+        <a class="bl-main" href={p.href}>
           <span class="bl-pic">
-            <Image src={pictureOf(p.id).image} alt="" widths={[400, 720, 1100]} sizes="(max-width: 735px) 100vw, 390px" />
+            {p.image && <Image src={p.image} alt="" widths={[400, 720, 1100]} sizes="(max-width: 735px) 100vw, 390px" />}
           </span>
           <span class="bl-text">
-            <span class="bl-hook">{hookOf(p)}</span>
-            <span class="bl-title">{p.data.title}</span>
+            <span class="bl-hook">{p.hook}</span>
+            <span class="bl-title">{p.title}</span>
+            {p.note && <span class="bl-note">{p.note}</span>}
           </span>
-          <time class="bl-date" datetime={p.data.date.toISOString().slice(0, 10)} aria-label={monthYear(p.data.date)}>
-            <b>{pad(p.data.date.getUTCDate())}</b>
-            {monthYear(p.data.date).split(' ')[0].slice(0, 3)}
+          <time class="bl-date" datetime={p.date.toISOString().slice(0, 10)} aria-label={monthYear(p.date)}>
+            <b>{p.stamp?.[0] ?? pad(p.date.getUTCDate())}</b>
+            {p.stamp?.[1] ?? short(p.date)}
           </time>
         </a>
+        {
+          p.repo && (
+            <a class="bl-repo" href={p.repo} target="_blank" rel="noopener" aria-label={`${p.hook} on GitHub`}>
+              code ↗
+            </a>
+          )
+        }
       </li>
     ))
   }
@@ -41,7 +64,11 @@ const { items } = Astro.props;
     padding: 0;
   }
 
-  .bl a {
+  .bl li {
+    position: relative;
+  }
+
+  .bl-main {
     position: relative;
     display: grid;
     grid-template-columns: calc(6 * var(--cell)) calc(5.4 * var(--cell)) auto;
@@ -87,6 +114,26 @@ const { items } = Astro.props;
     text-wrap: pretty;
   }
 
+  .bl-note {
+    display: block;
+    margin-top: calc(8 * var(--u));
+    font-size: calc(12 * var(--u));
+    letter-spacing: 0.035em;
+    color: var(--muted);
+  }
+
+  /* beside the row's link, under its date */
+  .bl-repo {
+    position: absolute;
+    left: calc(14.4 * var(--cell));
+    top: calc(1.6 * var(--cell));
+    font-size: calc(12.6 * var(--u));
+    line-height: calc(22 * var(--u));
+    letter-spacing: 0.035em;
+    white-space: nowrap;
+    text-underline-offset: 0.2em;
+  }
+
   .bl-date {
     font-size: calc(13.6 * var(--u));
     font-weight: 540;
@@ -106,8 +153,8 @@ const { items } = Astro.props;
   }
 
   /* the poster's corner marks close around the picture you point at */
-  .bl a::before,
-  .bl a::after {
+  .bl-main::before,
+  .bl-main::after {
     content: '';
     position: absolute;
     width: calc(20 * var(--u));
@@ -116,7 +163,7 @@ const { items } = Astro.props;
     transition: opacity 0.25s, transform 0.35s var(--ease);
   }
 
-  .bl a::before {
+  .bl-main::before {
     left: calc(6 * var(--cell) - 9 * var(--u));
     top: calc(-11 * var(--u));
     border: solid var(--ink);
@@ -124,7 +171,7 @@ const { items } = Astro.props;
     transform: translate(calc(-8 * var(--u)), calc(8 * var(--u)));
   }
 
-  .bl a::after {
+  .bl-main::after {
     left: calc(-11 * var(--u));
     top: calc(3 * var(--cell) - 9 * var(--u));
     border: solid var(--ink);
@@ -132,16 +179,25 @@ const { items } = Astro.props;
     transform: translate(calc(8 * var(--u)), calc(-8 * var(--u)));
   }
 
-  .bl a:hover::before,
-  .bl a:hover::after,
-  .bl a:focus-visible::before,
-  .bl a:focus-visible::after {
+  .bl-main:hover::before,
+  .bl-main:hover::after,
+  .bl-main:focus-visible::before,
+  .bl-main:focus-visible::after {
     opacity: 1;
     transform: none;
   }
 
   @media (max-width: 735px) {
-    .bl a {
+    .bl-repo {
+      position: static;
+      display: block;
+      width: fit-content;
+      margin: -52px var(--side) 52px;
+      padding-block: 6px;
+      font-size: 13.5px;
+    }
+
+    .bl-main {
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 20px 24px;
       height: auto;
@@ -176,8 +232,8 @@ const { items } = Astro.props;
       line-height: 34px;
     }
 
-    .bl a::before,
-    .bl a::after {
+    .bl-main::before,
+    .bl-main::after {
       display: none;
     }
   }

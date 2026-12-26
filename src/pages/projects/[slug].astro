@@ -1,294 +1,220 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import { render } from 'astro:content';
-import Base from '../../layouts/Base.astro';
+import Blog from '../../layouts/Blog.astro';
 import Btn from '../../components/Btn.astro';
 import Diagram from '../../components/Diagram.astro';
-import { diagramOf, getProjects, monthYear, sideLabel, url, type Project } from '../../lib/site';
+import Poster from '../../components/Poster.astro';
+import { coloursOf, pictureOf } from '../../lib/blog';
+import { coverPathOf, diagramOf, getProjects, sideLabel, url, year, type Project } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await getProjects();
-  return all.map((entry, i) => ({
-    params: { slug: entry.id },
-    props: { entry, prev: all[i - 1] ?? null, next: all[i + 1] ?? null },
-  }));
+  // "next" goes down the list and starts again at the top
+  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, next: all[(i + 1) % all.length] } }));
 }
 
 interface Props {
   entry: Project;
-  prev: Project | null;
-  next: Project | null;
+  next: Project;
 }
 
-const { entry, prev, next } = Astro.props;
+const { entry, next } = Astro.props;
 const { Content } = await render(entry);
 const d = entry.data;
 const hasDiagram = Boolean(diagramOf(entry.id));
 const og = d.cover ? (await getImage({ src: d.cover, width: 1200, format: 'jpg' })).src : undefined;
+// a project without a cover borrows the desk picture
+const path = d.cover ? coverPathOf(entry.id)! : pictureOf('desk').path;
+const nextHref = url(`/projects/${next.id}/`);
 ---
 
-<Base title={d.title} description={d.summary} image={og} article>
-  <article>
-    <header class="wrap ph">
-      <div class="ph-top label rise">
-        <a href={url('/projects/')}>← All projects</a>
-        <span>{sideLabel[d.side]} · {monthYear(d.date)}{d.status !== 'shipped' && ` · ${d.status}`}</span>
+<Blog title={d.title} description={d.summary} image={og} article>
+  <article class="sheet">
+    <Poster
+      series={sideLabel[d.side]}
+      year={year(d.date)}
+      picture={d.cover ?? pictureOf('desk').image}
+      alt={d.cover ? `${d.title}, cover image` : ''}
+      whole
+      colours={await coloursOf(path)}
+      headline={d.title}
+      figures={[
+        { n: d.date.getUTCDate(), label: 'the date' },
+        { n: d.date.getUTCMonth() + 1, label: 'the month' },
+      ]}
+      arrow={{ href: nextHref, label: `Next project: ${next.data.title}` }}
+    >
+      <h1>{d.title}</h1>
+      <p>{d.summary}</p>
+      <Fragment slot="foot">
+        <b>Build</b>
+        <p>Status : {d.status}</p>
+      </Fragment>
+    </Poster>
+
+    <div class="pj">
+      <div class="pj-btns">
+        {d.demo && <Btn label="Live site" href={d.demo} />}
+        {d.repo && <Btn label="GitHub repo" href={d.repo} ghost={Boolean(d.demo)} />}
+        <Btn label="All projects" href={url('/projects/')} ghost />
       </div>
-      <h1 class="display ph-title rise" style="--i: 1">{d.title}</h1>
-      <div class="ph-row rise" style="--i: 2">
-        <p class="lede">{d.summary}</p>
-        <div class="ph-btns">
-          {d.demo && <Btn label="Live site" href={d.demo} />}
-          {d.repo && <Btn label="GitHub repo" href={d.repo} ghost={Boolean(d.demo)} />}
-        </div>
-      </div>
-    </header>
+      {
+        d.specs.length > 0 && (
+          <dl class="specs">
+            {d.specs.map((s) => (
+              <div>
+                <dt>{s.label}</dt>
+                <dd>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      {d.tags.length > 0 && <p class="pj-tags">{d.tags.join(' · ')}</p>}
+    </div>
 
     {
-      d.cover ? (
-        <figure class="wrap ph-cover rise" style="--i: 3">
-          <Image src={d.cover} alt={`${d.title}, cover image`} widths={[720, 1200, 1800]} sizes="(min-width: 1340px) 1240px, 100vw" loading="eager" />
-        </figure>
-      ) : (
-        hasDiagram && (
-          <figure class="wrap ph-drawn rise" style="--i: 3">
+      d.cover && hasDiagram && (
+        <figure class="pj-wide pj-fig">
+          <div class="corners">
             <Diagram id={entry.id} />
-          </figure>
-        )
+          </div>
+          <figcaption>Fig. 1 : how it works</figcaption>
+        </figure>
       )
     }
 
-    <div class="wrap ph-grid">
-      <aside class="specs">
-        {
-          d.specs.length > 0 && (
-            <dl>
-              {d.specs.map((s) => (
-                <div>
-                  <dt class="label">{s.label}</dt>
-                  <dd>{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )
-        }
-        {
-          d.tags.length > 0 && (
-            <ul class="tags">
-              {d.tags.map((t) => (
-                <li class="tag">{t}</li>
-              ))}
-            </ul>
-          )
-        }
-      </aside>
-
-      <div class="ph-body">
-        {
-          d.cover && hasDiagram && (
-            <figure class="ph-fig">
-              <Diagram id={entry.id} />
-              <figcaption class="label">Fig. 1 — How it works</figcaption>
-            </figure>
-          )
-        }
-        <div class="prose">
-          <Content />
-        </div>
-        {
-          d.gallery.length > 0 && (
-            <div class="gallery">
-              {d.gallery.map((g) => (
-                <figure>
-                  <Image src={g.src} alt={g.caption} widths={[480, 900]} sizes="(min-width: 900px) 44rem, 100vw" />
-                  {g.caption && <figcaption class="label">{g.caption}</figcaption>}
-                </figure>
-              ))}
-            </div>
-          )
-        }
-      </div>
+    <div class="prose">
+      <Content />
     </div>
 
-    <nav class="wrap pager" aria-label="More projects">
-      {
-        prev ? (
-          <a href={url(`/projects/${prev.id}/`)}>
-            <span class="label">← Previous</span>
-            <span class="pager-title">{prev.data.title}</span>
-          </a>
-        ) : (
-          <span />
-        )
-      }
-      {
-        next && (
-          <a class="next" href={url(`/projects/${next.id}/`)}>
-            <span class="label">Next →</span>
-            <span class="pager-title">{next.data.title}</span>
-          </a>
-        )
-      }
+    {
+      d.gallery.map((g) => (
+        <figure class="pj-wide">
+          <Image src={g.src} alt={g.caption} widths={[480, 900, 1300]} sizes="(min-width: 736px) 900px, 100vw" />
+          {g.caption && <figcaption>{g.caption}</figcaption>}
+        </figure>
+      ))
+    }
+
+    <nav class="next" aria-label="Next project">
+      <a href={nextHref}>
+        <span class="next-word">next<i aria-hidden="true"></i></span>{' '}
+        <span class="next-hook">{next.data.title}</span>
+      </a>
     </nav>
   </article>
-</Base>
+</Blog>
 
 <style>
-  .ph {
-    padding-top: 28px;
+  .pj {
+    width: calc(460 * var(--u));
+    margin: calc(2 * var(--cell)) 0 0 var(--side);
   }
 
-  .ph-top {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .ph-top a {
-    text-decoration: none;
-  }
-
-  .ph-top a:hover {
-    color: var(--ink);
-  }
-
-  .ph-title {
-    margin-top: clamp(40px, 7vw, 88px);
-  }
-
-  .ph-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 24px 48px;
-    margin-top: 28px;
-  }
-
-  .ph-btns {
+  .pj-btns {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
   }
 
-  .ph-cover {
-    margin-top: clamp(48px, 7vw, 88px);
-    margin-bottom: 0;
-  }
-
-  .ph-cover :global(img) {
-    width: 100%;
-    height: auto;
-    box-shadow: 0 0 0 1px var(--rule);
-  }
-
-  .ph-drawn {
-    margin-top: clamp(48px, 7vw, 88px);
-    margin-bottom: 0;
-    max-width: 980px;
-  }
-
-  .ph-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-    gap: clamp(32px, 6vw, 96px);
-    margin-top: clamp(64px, 9vw, 120px);
-  }
-
   .specs {
-    position: sticky;
-    top: 24px;
-    align-self: start;
-    display: grid;
-    gap: 32px;
-  }
-
-  .specs dl {
-    margin: 0;
+    margin: calc(1.5 * var(--cell)) 0 0;
     border-bottom: 1px solid var(--rule);
+    background: var(--bg);
   }
 
-  .specs dl div {
-    padding: 14px 0;
+  .specs div {
+    display: grid;
+    grid-template-columns: calc(120 * var(--u)) minmax(0, 1fr);
+    gap: calc(16 * var(--u));
+    padding: calc(11 * var(--u)) 0;
     border-top: 1px solid var(--rule);
+  }
+
+  .specs dt {
+    font-size: calc(12.6 * var(--u));
+    font-weight: 540;
+    line-height: calc(20 * var(--u));
+    letter-spacing: 0.035em;
+    text-transform: lowercase;
+    color: var(--muted);
   }
 
   .specs dd {
-    margin: 6px 0 0;
-    font-size: 15px;
-    line-height: 1.4;
-  }
-
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    list-style: none;
     margin: 0;
-    padding: 0;
+    font-size: calc(14 * var(--u));
+    line-height: calc(20 * var(--u));
   }
 
-  .ph-fig {
-    margin: 0 0 56px;
-    max-width: 44rem;
+  .pj-tags {
+    margin-top: calc(16 * var(--u));
+    font-size: calc(12.6 * var(--u));
+    line-height: calc(20 * var(--u));
+    letter-spacing: 0.035em;
+    color: var(--muted);
   }
 
-  .ph-fig figcaption {
-    margin-top: 12px;
+  /* pictures are as wide as the blog's code blocks */
+  .pj-wide {
+    width: calc(646 * var(--u));
+    margin: calc(2 * var(--cell)) 0 0 calc(var(--side) - 93 * var(--u));
   }
 
-  .gallery {
-    display: grid;
-    gap: 40px;
-    max-width: 44rem;
-    margin-top: 56px;
+  .pj-fig > div {
+    --fill: var(--bg);
+    padding: calc(24 * var(--u));
   }
 
-  .gallery figure {
-    margin: 0;
-  }
-
-  .gallery :global(img) {
+  .pj-fig :global(svg) {
+    display: block;
     width: 100%;
     height: auto;
   }
 
-  .gallery figcaption {
-    margin-top: 10px;
-    text-transform: none;
+  .pj-wide :global(img) {
+    width: 100%;
+    height: auto;
   }
 
-  .pager {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-top: var(--gap);
+  .pj-wide figcaption {
+    margin-top: calc(12 * var(--u));
+    font-size: calc(12.6 * var(--u));
+    letter-spacing: 0.035em;
+    color: var(--muted);
   }
 
-  .pager a {
-    display: grid;
-    gap: 10px;
-    padding-top: 20px;
-    border-top: 1px solid var(--rule);
-    text-decoration: none;
-  }
-
-  .pager .next {
-    text-align: right;
-  }
-
-  .pager-title {
-    font: 400 clamp(26px, 2.8vw, 40px) / 1 var(--serif);
-    color: var(--blue);
-  }
-
-  @media (max-width: 860px) {
-    .ph-grid {
-      grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 735px) {
+    .pj {
+      width: auto;
+      margin: 56px var(--side) 0;
     }
 
-    .specs {
-      position: static;
+    .specs div {
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .specs dt,
+    .pj-tags,
+    .pj-wide figcaption {
+      font-size: 13px;
+      line-height: 20px;
+    }
+
+    .specs dd {
+      font-size: 14.5px;
+      line-height: 20px;
+    }
+
+    .pj-wide {
+      width: auto;
+      margin: 48px 8px 0;
+    }
+
+    .pj-fig > div {
+      padding: 14px;
     }
   }
 </style>

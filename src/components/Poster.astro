@@ -1,5 +1,6 @@
 ---
-// The top of every blog page. It copies one reference poster, 736 × 1308 px:
+// The top of every blog and project page. It copies one reference poster,
+// 736 × 1308 px:
 // each number below is a pixel measured on it, times --u (src/styles/blog.css).
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
@@ -15,6 +16,8 @@ interface Props {
   alt?: string;
   /** a short silent loop; the picture is its first frame */
   clip?: string;
+  /** keep a 16:10 picture whole (project covers), in place of the wide strip */
+  whole?: boolean;
   /** four colours from the picture, light to dark */
   colours: string[];
   /** set large in lowercase: the first word and a dash, then the rest */
@@ -25,7 +28,7 @@ interface Props {
   arrow: { href: string; label: string; down?: boolean };
 }
 
-const { series, year, picture, alt = '', clip, colours, headline, main = false, figures, arrow } = Astro.props;
+const { series, year, picture, alt = '', clip, whole = false, colours, headline, main = false, figures, arrow } = Astro.props;
 const [first, ...rest] = headline.split(' ');
 const Title = main ? 'h1' : 'p';
 ---
@@ -44,7 +47,7 @@ const Title = main ? 'h1' : 'p';
     <p class="po-small po-colour">Color{' '}<br />picture</p>
   </div>
 
-  <div class="po-pic">
+  <div class:list={['po-pic', { 'po-pic--whole': whole }]}>
     {
       clip ? (
         <Clip src={clip} poster={picture} label={alt} />
@@ -197,6 +200,10 @@ const Title = main ? 'h1' : 'p';
     height: calc(325 * var(--u));
     margin-left: calc(6 * var(--u));
     background: var(--bg-2);
+  }
+
+  .po-pic--whole {
+    height: calc(451 * var(--u));
   }
 
   .po-pic :global(:is(img, video, .clip)) {
@@ -386,6 +393,11 @@ const Title = main ? 'h1' : 'p';
       height: auto;
       aspect-ratio: 722 / 325;
       margin-inline: 3px;
+    }
+
+    .po-pic--whole {
+      height: auto;
+      aspect-ratio: 16 / 10;
     }
 
     .po-text {

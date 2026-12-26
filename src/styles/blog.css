@@ -1,4 +1,4 @@
-/* The blog: white squared paper, one grotesque typeface and near-black olive
+/* The blog and the project pages: white squared paper, one grotesque typeface and near-black olive
    ink, copied from a reference poster of 736 × 1308 px. --u is one pixel of
    that poster, --cell one square of its paper. Everything is a multiple of
    them, so the page grows as a whole. */
@@ -252,5 +252,55 @@ html.paper .prose th {
     width: auto;
     margin-inline: -14px;
     padding: 24px 20px;
+  }
+}
+
+/* ───────────────────────── the link to the next one ───────────────────────── */
+
+.next {
+  margin: calc(3 * var(--cell)) 0 0 var(--side);
+}
+
+.next a {
+  display: block;
+  width: fit-content;
+  max-width: calc(430 * var(--u));
+  font-size: calc(54 * var(--u));
+  font-weight: 430;
+  line-height: calc(60 * var(--u));
+  letter-spacing: -0.046em;
+  text-transform: lowercase;
+  text-decoration: none;
+}
+
+.next span {
+  display: block;
+  text-wrap: balance;
+}
+
+.next i {
+  display: inline-block;
+  width: calc(41 * var(--u));
+  height: calc(4.6 * var(--u));
+  margin-left: calc(41 * var(--u));
+  vertical-align: calc(12.8 * var(--u));
+  background: currentColor;
+  transition: width 0.35s var(--ease);
+}
+
+.next a:hover i,
+.next a:focus-visible i {
+  width: calc(93 * var(--u));
+}
+
+@media (max-width: 735px) {
+  .next {
+    margin: 104px var(--side) 0;
+  }
+
+  .next a {
+    max-width: none;
+    font-size: 44px;
+    line-height: 1.14;
   }
 }

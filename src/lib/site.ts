@@ -48,6 +48,10 @@ const clips = import.meta.glob<string>('/src/content/projects/*/clip.mp4', {
 });
 export const clipOf = (id: string) => clips[`/src/content/projects/${id}/clip.mp4`];
 
+// where each cover is on disk, for reading colours out of it at build time
+const covers = Object.keys(import.meta.glob('/src/content/projects/*/cover.{png,jpg,jpeg,webp}'));
+export const coverPathOf = (id: string) => covers.find((p) => p.startsWith(`/src/content/projects/${id}/cover.`));
+
 /** The short line on a post's cover. Without a `hook`, the title up to its colon. */
 export const hookOf = (p: Post) => p.data.hook ?? p.data.title.split(':')[0];
 

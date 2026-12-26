@@ -25,14 +25,15 @@ changes: edit Markdown, images and `src/site.ts` only.
 | A blog post | `src/content/blog/<slug>.md` |
 | Its picture | `src/assets/blog/<slug>.jpg` (or .png, .webp) |
 | Blog home page picture | `src/assets/blog/desk.jpg` |
-| Look of the blog | `src/styles/blog.css`, `src/components/Poster.astro` |
-| About page text | `src/content/about.md` |
-| About photo | `src/assets/portrait.jpg` (replace the file, keep the name) |
+| Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
+| "About me" at the top of the home page | `src/content/about.md` |
+| A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
 | Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
+| The hand-drawn "JE / YA" mark (opening screen, home header) | `src/lib/mark.mjs` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
-| Gallery photos (the sphere on the home page) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
+| Gallery photos (the sphere on `/gallery/`) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
@@ -167,15 +168,22 @@ real ones. Commit as `Add inspiration`.
 - Square corners, hairline rules, no shadows on page elements, no vertical
   bars between words.
 - The home page opens with a red poster that follows a reference Jeya chose.
-  It plays once per visit, can be skipped, is left out with reduced motion, and
-  `?intro` plays it again. Its colours stay the same in dark mode.
-- Home shows three large projects; the rest open as pictures with "Show more",
-  and a button leads to `/projects/`.
-- Home only introduces the blog: one sentence and a button to `/blog/`.
+  It waits until the reader presses Enter. It shows once per visit and is left
+  out for links to a section; `?intro` shows it again. With reduced motion it
+  is a still picture with the same button. Its colours stay the same in dark
+  mode.
+- There is no About page: "about me" is at the top of the home page, and
+  `/about/` redirects there.
+- Home shows three large projects, kept compact; the rest open as pictures
+  with "Show more", and a button leads to `/projects/`.
+- Home only introduces the blog: one sentence, a button to `/blog/` and a strip
+  of post pictures that opens on hover (a plain list on touch screens).
+- The gallery has its own page, `/gallery/`, reached from the header.
 - The blog has its own look, copied from one reference poster Jeya chose: white
   squared paper, near-black olive ink, Inter Tight for everything, corner marks
-  and short black dashes. `Poster.astro` holds the measured positions; don't
-  move them. Every post uses the same layout. No engravings or blue there.
+  and short black dashes. The project pages use the same look. `Poster.astro`
+  holds the measured positions; don't move them. Every post uses the same
+  layout. No engravings or blue there.
 - Drawings and the sphere move when the reader moves (pointer, scroll, first
   view), not in a loop. Clips play only on screen and have a pause button.
   With reduced motion on, nothing moves by itself.
@@ -186,3 +194,5 @@ real ones. Commit as `Add inspiration`.
 - Don't change components, layouts or styles when the request is content only.
 - Don't add dependencies for content changes.
 - Don't rewrite git history or force-push.
+- Don't put the STM32 bench-test video, or pictures taken from it, on the site.
+  Jeya doesn't like how it looks.

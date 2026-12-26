@@ -34,10 +34,10 @@ const { items } = Astro.props;
   .cards {
     list-style: none;
     margin: 0;
-    padding: 24px 1px 8px;
+    padding: 16px 1px 8px;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 48px 32px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 28px 20px;
   }
 
   .cards a {
@@ -67,14 +67,14 @@ const { items } = Astro.props;
   }
 
   .card-title {
-    margin-top: 16px;
-    font: 400 28px/1.1 var(--serif);
+    margin-top: 10px;
+    font: 400 22px/1.1 var(--serif);
     color: var(--blue);
   }
 
   .card-sum {
-    margin-block: 8px 12px;
-    font-size: 15px;
+    margin-block: 4px 8px;
+    font-size: 13px;
     line-height: 1.45;
     color: var(--ink-2);
   }

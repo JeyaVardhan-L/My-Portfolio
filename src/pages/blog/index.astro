@@ -3,12 +3,19 @@ import Blog from '../../layouts/Blog.astro';
 import BlogList from '../../components/BlogList.astro';
 import Poster from '../../components/Poster.astro';
 import { coloursOf, pictureOf } from '../../lib/blog';
-import { getPosts, readMinutes, url, year } from '../../lib/site';
+import { getPosts, hookOf, readMinutes, url, year } from '../../lib/site';
 import { SITE } from '../../site';
 
 const posts = await getPosts();
 const minutes = posts.reduce((n, p) => n + readMinutes(p.body), 0);
 const picture = pictureOf('desk');
+const rows = posts.map((p) => ({
+  href: url(`/blog/${p.id}/`),
+  image: pictureOf(p.id).image,
+  hook: hookOf(p),
+  title: p.data.title,
+  date: p.data.date,
+}));
 ---
 
 <Blog title="Blog" description={`Notes from building things, by ${SITE.name}.`}>
@@ -37,7 +44,7 @@ const picture = pictureOf('desk');
       </Poster>
     </div>
     <section id="posts" aria-label="Posts">
-      <BlogList items={posts} />
+      <BlogList items={rows} />
     </section>
   </div>
 </Blog>

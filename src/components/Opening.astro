@@ -1,8 +1,10 @@
 ---
 // The opening screen of the home page: a red poster that builds itself, waves
-// and lifts away. It plays once per visit (see Base.astro); add ?intro to the
-// address to see it again. The poster is laid out on a 490 x 270 grid.
+// and stays until the reader presses Enter. It shows once per visit (see
+// Base.astro); add ?intro to the address to see it again. The poster is laid
+// out on a 490 x 270 grid.
 import { SITE } from '../site';
+import { MARK } from '../lib/mark.mjs';
 import { figureBody, figureArm, VIEW, ELBOW } from '../lib/openingFigure.mjs';
 
 const year = new Date().getFullYear();
@@ -35,23 +37,9 @@ const letters = [
   { d: I, x: 405, y: 142, w: 15, h: 97, at: 4.8 },
   { d: o, x: 445, y: 142, w: 45, h: 97, at: 5.4 },
 ];
-
-// the signature, one stroke at a time
-const sign = [
-  'M62 8C46 5 27 6 18 11C9 17 9 31 8 46C8 62 7 72 19 76C32 80 60 79 72 75C84 71 83 61 85 47L87 35',
-  'M37 19C36 26 38 34 35 39C32 44 25 43 23 38',
-  'M63 20C58 19 53 20 49 20C49 27 48 35 49 42C54 41 59 42 64 41',
-  'M49 31C53 30 56 31 60 30',
-  'M23 50C26 54 29 58 33 60C36 57 39 53 43 49',
-  'M33 60C32 64 33 67 32 71',
-  'M49 70C52 63 55 56 58 50C62 56 64 63 68 70',
-  'M53 63C57 62 60 63 64 62',
-  'M76 15C78 12 80 9 83 6',
-  'M84 23C88 21 92 20 96 19',
-];
 ---
 
-<div class="op" id="opening-screen">
+<div class="op" id="opening-screen" role="dialog" aria-modal="true" aria-label="Introduction">
   <div class="op-red" aria-hidden="true"></div>
   <div class="op-paper">
     <div aria-hidden="true">
@@ -115,65 +103,53 @@ const sign = [
         </p>
       </div>
 
-      <svg class="op-sign" viewBox="0 0 100 84">
-        {sign.map((d, i) => <path d={d} pathLength="1" style={`--i: ${i}`} />)}
-      </svg>
     </div>
 
-    <button class="op-skip" type="button">Skip</button>
+    <div class="op-foot">
+      <button class="op-enter" type="button">Enter <span aria-hidden="true">→</span></button>
+      <svg class="op-sign" viewBox="0 0 100 84" aria-hidden="true">
+        {MARK.map((d, i) => <path d={d} pathLength="1" style={`--i: ${i}`} />)}
+      </svg>
+    </div>
   </div>
 </div>
 
-<script>
-  const screen = document.getElementById('opening-screen');
-  const root = document.documentElement;
-
-  if (screen && root.classList.contains('opening')) {
-    const events = new AbortController();
-    const on = { signal: events.signal };
-    const paper = screen.querySelector<HTMLElement>('.op-paper')!;
-    const red = screen.querySelector<HTMLElement>('.op-red')!;
-    const unlock = () => root.classList.remove('opening-lock');
-    const done = () => {
-      events.abort();
+<!-- inline, so the button works even if no other script loads -->
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var screen = document.getElementById('opening-screen');
+    if (!screen || !root.classList.contains('opening')) return;
+    var behind = [];
+    var done = function () {
       screen.remove();
-      unlock();
       root.classList.remove('opening');
     };
-    const leave = () => {
-      // once the poster is on its way up, leave it alone
-      if (screen.classList.contains('op--leaving') || paper.getBoundingClientRect().top < 0) return;
-      screen.classList.add('op--leaving');
-      // bring the page's own entrance forward to meet it
-      for (const a of document.getAnimations()) {
-        if ((a as CSSAnimation).animationName === 'rise') a.currentTime = 3000;
-      }
-    };
-
-    // no scrollbar beside the poster; it comes back as the poster starts to lift
+    // no scrolling and no tabbing into the page behind the poster
     root.classList.add('opening-lock');
-    paper.addEventListener('animationstart', (e) => e.animationName.includes('lift') && unlock(), on);
-    // the red sheet is the last thing to move
-    red.addEventListener('animationend', done, on);
-
-    screen.addEventListener('click', leave, on);
-    screen.addEventListener('touchmove', leave, { ...on, passive: true });
-    screen.addEventListener('wheel', leave, { ...on, passive: true });
-    addEventListener(
-      'keydown',
-      (e) => {
-        if (['Escape', 'Enter', ' ', 'ArrowDown', 'PageDown'].includes(e.key)) {
-          e.preventDefault();
-          leave();
-        }
-      },
-      on
-    );
-
-    // a slow page can load this script after the poster has already gone
-    const played = red.getAnimations();
-    if (played.length && played.every((a) => a.playState === 'finished')) done();
-  }
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!screen.isConnected || screen.classList.contains('op--leaving')) return;
+      behind = [].filter.call(document.body.children, function (el) {
+        return el !== screen && el.tagName !== 'SCRIPT';
+      });
+      behind.forEach(function (el) {
+        el.inert = true;
+      });
+    });
+    screen.querySelector('.op-enter').addEventListener('click', function () {
+      if (screen.classList.contains('op--leaving')) return;
+      screen.classList.add('op--leaving');
+      behind.forEach(function (el) {
+        el.inert = false;
+      });
+      root.classList.remove('opening-lock');
+      // the page starts its own entrance as the poster lifts
+      root.classList.add('opening-go');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+      // the red sheet is the last thing to move
+      screen.querySelector('.op-red').addEventListener('animationend', done);
+    });
+  })();
 </script>
 
 <style>
@@ -182,7 +158,6 @@ const sign = [
     --paper: #f8f8f6;
     --in: cubic-bezier(0.22, 1, 0.36, 1);
     --out: cubic-bezier(0.76, 0, 0.24, 1);
-    --leave: 3.1s;
     display: none;
     position: fixed;
     inset: 0;
@@ -200,9 +175,18 @@ const sign = [
     scrollbar-gutter: auto;
   }
 
-  /* the home page rises as the poster lifts */
+  /* the home page waits, then rises as the poster lifts */
   :global(html.opening .rise) {
-    animation-delay: calc(3.35s + var(--i, 0) * 90ms);
+    animation-play-state: paused;
+  }
+
+  :global(html.opening .rise),
+  :global(html.opening-go .rise) {
+    animation-delay: calc(0.3s + var(--i, 0) * 90ms);
+  }
+
+  :global(html.opening.opening-go .rise) {
+    animation-play-state: running;
   }
 
   /* ── the two sheets that lift away ── */
@@ -217,30 +201,21 @@ const sign = [
 
   .op-red {
     background: var(--red);
-    animation: op-lift 0.95s var(--out) calc(var(--leave) + 0.11s) forwards;
   }
 
   .op-paper {
     background: var(--paper);
-    animation: op-lift 0.95s var(--out) var(--leave) forwards;
   }
 
   .op--leaving .op-paper {
-    animation: op-lift-now 0.7s var(--out) forwards;
+    animation: op-lift 0.9s var(--out) forwards;
   }
 
   .op--leaving .op-red {
-    animation: op-lift-now 0.7s var(--out) 0.09s forwards;
+    animation: op-lift 0.9s var(--out) 0.11s forwards;
   }
 
   @keyframes op-lift {
-    to {
-      transform: translateY(-101%);
-      visibility: hidden;
-    }
-  }
-
-  @keyframes op-lift-now {
     to {
       transform: translateY(-101%);
       visibility: hidden;
@@ -317,8 +292,8 @@ const sign = [
   .op-poster {
     position: absolute;
     left: 50%;
-    top: 47%;
-    width: min(68vw, 110vh, 1180px);
+    top: 44%;
+    width: min(68vw, 100vh, 1180px);
     aspect-ratio: 490 / 270;
     transform: translate(-50%, -50%);
     container-type: inline-size;
@@ -503,13 +478,50 @@ const sign = [
     }
   }
 
-  /* ── signature and skip ── */
-  .op-sign {
+  /* ── the button and the mark ── */
+  .op-foot {
     position: absolute;
-    left: 50.8%;
-    bottom: max(20px, 5vh);
+    left: 0;
+    right: 0;
+    bottom: max(16px, 4vh);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(12px, 2vh, 24px);
+    pointer-events: none;
+  }
+
+  .op-enter {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 48px;
+    padding: 0 28px;
+    background: var(--red);
+    color: var(--paper);
+    font: 700 15px/1 var(--sans);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    pointer-events: auto;
+    cursor: pointer;
+    animation: op-fade 0.6s var(--in) 0.9s both;
+  }
+
+  .op-enter span {
+    transition: transform 0.3s var(--in);
+  }
+
+  .op-enter:hover span {
+    transform: translateX(4px);
+  }
+
+  .op-enter:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 3px;
+  }
+
+  .op-sign {
     width: clamp(58px, 6.6vw, 104px);
-    translate: -50% 0;
     fill: none;
     stroke: currentColor;
     stroke-width: 4.2;
@@ -541,26 +553,32 @@ const sign = [
     }
   }
 
-  .op-skip {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    padding: 10px 12px;
-    font: 600 13px/1 var(--sans);
-    color: var(--red);
-    animation: op-fade 0.6s var(--in) 0.6s both;
-  }
-
-  .op-skip:focus-visible {
-    outline-color: var(--red);
-  }
-
   /* tall screens: the same poster, its letters drawn taller */
   @media (max-aspect-ratio: 4 / 5) {
     .op-poster {
       width: 90vw;
       aspect-ratio: 490 / 350;
-      top: 45%;
+      top: 43%;
+    }
+  }
+
+  /* short, wide screens: the button and the mark sit side by side */
+  @media (max-height: 540px) and (min-aspect-ratio: 4 / 5) {
+    .op-foot {
+      flex-direction: row-reverse;
+      justify-content: center;
+      bottom: 12px;
+    }
+
+    .op-sign {
+      width: 58px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .op :global(*) {
+      animation: none !important;
+      transition: none !important;
     }
   }
 </style>
