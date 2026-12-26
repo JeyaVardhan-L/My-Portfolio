@@ -1,0 +1,566 @@
+---
+// The opening screen of the home page: a red poster that builds itself, waves
+// and lifts away. It plays once per visit (see Base.astro); add ?intro to the
+// address to see it again. The poster is laid out on a 490 x 270 grid.
+import { SITE } from '../site';
+import { figureBody, figureArm, VIEW, ELBOW } from '../lib/openingFigure.mjs';
+
+const year = new Date().getFullYear();
+const viewBox = `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`;
+const elbow = `${(((ELBOW.x - VIEW.x) / VIEW.w) * 100).toFixed(2)}% ${(((ELBOW.y - VIEW.y) / VIEW.h) * 100).toFixed(2)}%`;
+
+// condensed capitals, drawn so no font has to load
+const P =
+  'M0 0H25C38 0 45 8 45 21V36C45 49 38 57 25 57H15V96H0ZM15 13V44H23C28 44 30 41 30 36V21C30 16 28 13 23 13Z';
+const F = 'M0 0H40V13H15V41H35V54H15V96H0Z';
+const R =
+  'M0 0H25C38 0 45 8 45 21V33C45 43 41 49 34 52C42 55 45 61 45 70V96H30V70C30 63 27 59 21 59H15V96H0ZM15 13V46H23C28 46 30 43 30 37V21C30 16 28 13 23 13Z';
+const T = 'M0 0H86V13H51V96H35V13H0Z';
+const L = 'M0 0H15V83H40V96H0Z';
+const I = 'M0 0H15V96H0Z';
+const o =
+  'M22.5 0C37 0 45 9 45 25V72C45 88 37 97 22.5 97S0 88 0 72V25C0 9 8 0 22.5 0ZM22.5 13C17 13 15 17 15 25V72C15 80 17 84 22.5 84S30 80 30 72V25C30 17 28 13 22.5 13Z';
+// the tall one has thick sides and thin ends
+const O =
+  'M52.5 0C87 0 105 34 105 82V125C105 173 87 207 52.5 207S0 173 0 125V82C0 34 18 0 52.5 0ZM52.5 10C35 10 29 32 29 72V135C29 175 35 197 52.5 197S76 175 76 135V72C76 32 70 10 52.5 10Z';
+
+// x, y, width and height on the grid; `at` is the order they arrive in
+const letters = [
+  { d: P, x: 0, y: 32, w: 45, h: 96, at: 0 },
+  { d: F, x: 0, y: 142, w: 40, h: 97, at: 1 },
+  { d: O, x: 58, y: 32, w: 105, h: 207, at: 1.5, tall: true },
+  { d: R, x: 341, y: 32, w: 46, h: 96, at: 3 },
+  { d: L, x: 341, y: 142, w: 40, h: 97, at: 3.6 },
+  { d: T, x: 404, y: 32, w: 86, h: 96, at: 4.2 },
+  { d: I, x: 405, y: 142, w: 15, h: 97, at: 4.8 },
+  { d: o, x: 445, y: 142, w: 45, h: 97, at: 5.4 },
+];
+
+// the signature, one stroke at a time
+const sign = [
+  'M62 8C46 5 27 6 18 11C9 17 9 31 8 46C8 62 7 72 19 76C32 80 60 79 72 75C84 71 83 61 85 47L87 35',
+  'M37 19C36 26 38 34 35 39C32 44 25 43 23 38',
+  'M63 20C58 19 53 20 49 20C49 27 48 35 49 42C54 41 59 42 64 41',
+  'M49 31C53 30 56 31 60 30',
+  'M23 50C26 54 29 58 33 60C36 57 39 53 43 49',
+  'M33 60C32 64 33 67 32 71',
+  'M49 70C52 63 55 56 58 50C62 56 64 63 68 70',
+  'M53 63C57 62 60 63 64 62',
+  'M76 15C78 12 80 9 83 6',
+  'M84 23C88 21 92 20 96 19',
+];
+---
+
+<div class="op" id="opening-screen">
+  <div class="op-red" aria-hidden="true"></div>
+  <div class="op-paper">
+    <div aria-hidden="true">
+      {
+        ['left', 'right'].map((side) => (
+          <div class={`op-corner op-corner--${side}`}>
+            <i class="op-ring" style="--k: 3" />
+            <i class="op-ring" style="--k: 2" />
+            <i class="op-ring" style="--k: 1" />
+            <i class="op-square">
+              {side === 'left' ? (
+                <>
+                  <b style="--x: 42%; --y: 46%" />
+                  <b style="--x: 68%; --y: 72%" />
+                </>
+              ) : (
+                <b style="--x: 50%; --y: 52%" />
+              )}
+            </i>
+          </div>
+        ))
+      }
+
+      <div class="op-poster">
+        <p class="op-line op-line--top">
+          <span>{SITE.name}</span>
+          <i><b></b><u></u><b></b></i>
+          <span>{year}</span>
+        </p>
+        <b class="op-dot" style="left: 35%"></b>
+        <b class="op-dot" style="left: 52.5%"></b>
+
+        {
+          letters.map((l) => (
+            <div
+              class:list={['op-letter', { 'op-letter--tall': l.tall }]}
+              style={`--x: ${l.x}; --y: ${l.y}; --w: ${l.w}; --h: ${l.h}; --at: ${l.at}`}
+            >
+              <svg viewBox={`0 0 ${l.w} ${l.h}`} preserveAspectRatio="none">
+                <path d={l.d} fill-rule="evenodd" />
+              </svg>
+            </div>
+          ))
+        }
+
+        <div class="op-figure">
+          <div class="op-figure-in">
+            <svg viewBox={viewBox} preserveAspectRatio="xMidYMax meet">
+              <Fragment set:html={figureBody} />
+            </svg>
+            <svg class="op-arm" viewBox={viewBox} preserveAspectRatio="xMidYMax meet" style={`transform-origin: ${elbow}`}>
+              <Fragment set:html={figureArm} />
+            </svg>
+          </div>
+        </div>
+
+        <p class="op-line op-line--bottom">
+          <span>{SITE.opening.left}</span>
+          <i><b></b><u></u><b></b></i>
+          <span>{SITE.opening.right}</span>
+        </p>
+      </div>
+
+      <svg class="op-sign" viewBox="0 0 100 84">
+        {sign.map((d, i) => <path d={d} pathLength="1" style={`--i: ${i}`} />)}
+      </svg>
+    </div>
+
+    <button class="op-skip" type="button">Skip</button>
+  </div>
+</div>
+
+<script>
+  const screen = document.getElementById('opening-screen');
+  const root = document.documentElement;
+
+  if (screen && root.classList.contains('opening')) {
+    const events = new AbortController();
+    const on = { signal: events.signal };
+    const paper = screen.querySelector<HTMLElement>('.op-paper')!;
+    const red = screen.querySelector<HTMLElement>('.op-red')!;
+    const unlock = () => root.classList.remove('opening-lock');
+    const done = () => {
+      events.abort();
+      screen.remove();
+      unlock();
+      root.classList.remove('opening');
+    };
+    const leave = () => {
+      // once the poster is on its way up, leave it alone
+      if (screen.classList.contains('op--leaving') || paper.getBoundingClientRect().top < 0) return;
+      screen.classList.add('op--leaving');
+      // bring the page's own entrance forward to meet it
+      for (const a of document.getAnimations()) {
+        if ((a as CSSAnimation).animationName === 'rise') a.currentTime = 3000;
+      }
+    };
+
+    // no scrollbar beside the poster; it comes back as the poster starts to lift
+    root.classList.add('opening-lock');
+    paper.addEventListener('animationstart', (e) => e.animationName.includes('lift') && unlock(), on);
+    // the red sheet is the last thing to move
+    red.addEventListener('animationend', done, on);
+
+    screen.addEventListener('click', leave, on);
+    screen.addEventListener('touchmove', leave, { ...on, passive: true });
+    screen.addEventListener('wheel', leave, { ...on, passive: true });
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (['Escape', 'Enter', ' ', 'ArrowDown', 'PageDown'].includes(e.key)) {
+          e.preventDefault();
+          leave();
+        }
+      },
+      on
+    );
+
+    // a slow page can load this script after the poster has already gone
+    const played = red.getAnimations();
+    if (played.length && played.every((a) => a.playState === 'finished')) done();
+  }
+</script>
+
+<style>
+  .op {
+    --red: #ed1d24;
+    --paper: #f8f8f6;
+    --in: cubic-bezier(0.22, 1, 0.36, 1);
+    --out: cubic-bezier(0.76, 0, 0.24, 1);
+    --leave: 3.1s;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    color: var(--red);
+  }
+
+  :global(html.opening) .op {
+    display: block;
+  }
+
+  :global(html.opening-lock) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+
+  /* the home page rises as the poster lifts */
+  :global(html.opening .rise) {
+    animation-delay: calc(3.35s + var(--i, 0) * 90ms);
+  }
+
+  /* ── the two sheets that lift away ── */
+  .op-red,
+  .op-paper {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .op-red {
+    background: var(--red);
+    animation: op-lift 0.95s var(--out) calc(var(--leave) + 0.11s) forwards;
+  }
+
+  .op-paper {
+    background: var(--paper);
+    animation: op-lift 0.95s var(--out) var(--leave) forwards;
+  }
+
+  .op--leaving .op-paper {
+    animation: op-lift-now 0.7s var(--out) forwards;
+  }
+
+  .op--leaving .op-red {
+    animation: op-lift-now 0.7s var(--out) 0.09s forwards;
+  }
+
+  @keyframes op-lift {
+    to {
+      transform: translateY(-101%);
+      visibility: hidden;
+    }
+  }
+
+  @keyframes op-lift-now {
+    to {
+      transform: translateY(-101%);
+      visibility: hidden;
+    }
+  }
+
+  /* ── corners ── */
+  .op-corner {
+    --c: clamp(52px, 8.2vw, 136px);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--c);
+    height: var(--c);
+  }
+
+  .op-corner--right {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+  }
+
+  .op-square,
+  .op-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+  }
+
+  .op-square {
+    inset: 0;
+    background: var(--red);
+    animation: op-grow 0.8s var(--in) 0.05s both;
+  }
+
+  .op-ring {
+    width: calc(100% + var(--k) * 10%);
+    height: calc(100% + var(--k) * 10%);
+    border-right: 1px solid rgb(237 29 36 / 0.45);
+    border-bottom: 1px solid rgb(237 29 36 / 0.45);
+    animation: op-grow 0.9s var(--in) calc(0.14s + var(--k) * 0.09s) both;
+  }
+
+  .op-square b {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 15%;
+    height: 15%;
+    margin: -7.5% 0 0 -7.5%;
+    border-radius: 50%;
+    background: var(--paper);
+    animation: op-pop 0.45s var(--in) 0.55s both;
+  }
+
+  .op-square b + b {
+    animation-delay: 0.66s;
+  }
+
+  @keyframes op-grow {
+    from {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes op-pop {
+    from {
+      transform: scale(0);
+    }
+  }
+
+  /* ── the poster ── */
+  .op-poster {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: min(68vw, 110vh, 1180px);
+    aspect-ratio: 490 / 270;
+    transform: translate(-50%, -50%);
+    container-type: inline-size;
+  }
+
+  .op-letter,
+  .op-figure {
+    position: absolute;
+    overflow: hidden;
+  }
+
+  .op-letter {
+    left: calc(var(--x) / 490 * 100%);
+    top: calc(var(--y) / 270 * 100%);
+    width: calc(var(--w) / 490 * 100%);
+    height: calc(var(--h) / 270 * 100%);
+  }
+
+  .op-letter svg {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    fill: currentColor;
+    animation: op-up 0.9s var(--in) calc(0.18s + var(--at) * 0.075s) both;
+  }
+
+  .op-letter--tall svg {
+    animation-name: op-down;
+    animation-duration: 1.05s;
+  }
+
+  @keyframes op-up {
+    from {
+      transform: translateY(102%);
+    }
+  }
+
+  @keyframes op-down {
+    from {
+      transform: translateY(-102%);
+    }
+  }
+
+  .op-figure {
+    z-index: 2;
+    left: calc(137 / 490 * 100%);
+    top: calc(-4 / 270 * 100%);
+    width: calc(213 / 490 * 100%);
+    height: calc(251 / 270 * 100%);
+  }
+
+  .op-figure-in {
+    position: absolute;
+    inset: 0;
+    animation: op-peek 1s var(--in) 0.72s both;
+  }
+
+  .op-figure svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes op-peek {
+    from {
+      transform: translateY(101%);
+    }
+  }
+
+  .op-arm {
+    animation: op-wave 1.35s ease-in-out 1.5s both;
+  }
+
+  @keyframes op-wave {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    20% {
+      transform: rotate(-11deg);
+    }
+    42% {
+      transform: rotate(7deg);
+    }
+    64% {
+      transform: rotate(-8deg);
+    }
+    83% {
+      transform: rotate(3deg);
+    }
+  }
+
+  /* ── the two thin lines with their words ── */
+  .op-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 2.4cqw;
+    height: 0;
+    margin: 0;
+    font: 700 max(11px, 3.45cqw) / 1 var(--sans);
+    letter-spacing: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .op-line--top {
+    top: calc(14 / 270 * 100%);
+  }
+
+  .op-line--bottom {
+    top: calc(256 / 270 * 100%);
+  }
+
+  .op-line span {
+    animation: op-fade 0.7s var(--in) 1.05s both;
+  }
+
+  .op-line i {
+    position: relative;
+    flex: 1;
+    height: 0;
+  }
+
+  .op-line u {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -0.5px;
+    height: 1px;
+    background: rgb(237 29 36 / 0.5);
+    animation: op-draw 0.9s var(--out) 0.95s both;
+  }
+
+  .op-line b,
+  .op-dot {
+    position: absolute;
+    top: 0;
+    width: 1.15cqw;
+    height: 1.15cqw;
+    min-width: 4px;
+    min-height: 4px;
+    border-radius: 50%;
+    background: var(--red);
+    translate: -50% -50%;
+    animation: op-pop 0.45s var(--in) 1.05s both;
+  }
+
+  .op-line b:first-child {
+    left: 0;
+  }
+
+  .op-line b:last-child {
+    left: 100%;
+    animation-delay: 1.65s;
+  }
+
+  .op-dot {
+    z-index: 1;
+    top: calc(14 / 270 * 100%);
+    animation-delay: 1.3s;
+  }
+
+  .op-dot + .op-dot {
+    animation-delay: 1.45s;
+  }
+
+  @keyframes op-fade {
+    from {
+      opacity: 0;
+      transform: translateY(0.5em);
+    }
+  }
+
+  @keyframes op-draw {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* ── signature and skip ── */
+  .op-sign {
+    position: absolute;
+    left: 50.8%;
+    bottom: max(20px, 5vh);
+    width: clamp(58px, 6.6vw, 104px);
+    translate: -50% 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+
+  .op-sign path {
+    stroke-dasharray: 1 1;
+    animation: op-write 0.34s ease-out calc(1.4s + var(--i) * 0.1s) both;
+  }
+
+  .op-sign path:first-child {
+    animation-duration: 0.6s;
+    animation-delay: 1.1s;
+  }
+
+  @keyframes op-write {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .op-skip {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 10px 12px;
+    font: 600 13px/1 var(--sans);
+    color: var(--red);
+    animation: op-fade 0.6s var(--in) 0.6s both;
+  }
+
+  .op-skip:focus-visible {
+    outline-color: var(--red);
+  }
+
+  /* tall screens: the same poster, its letters drawn taller */
+  @media (max-aspect-ratio: 4 / 5) {
+    .op-poster {
+      width: 90vw;
+      aspect-ratio: 490 / 350;
+      top: 45%;
+    }
+  }
+</style>

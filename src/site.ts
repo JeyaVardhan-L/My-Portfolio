@@ -26,6 +26,9 @@ export const SITE = {
     fields: 'Systems · Robotics · Vision · Rockets',
   },
 
+  // The two words under the poster on the opening screen.
+  opening: { left: 'Software', right: 'Hardware' },
+
   // Credit for the footer engraving. (The home hero, Edy's Drøbak, 1820, is
   // public domain and credited in the README only.)
   art: {

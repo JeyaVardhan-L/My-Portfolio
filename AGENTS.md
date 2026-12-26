@@ -30,7 +30,8 @@ changes: edit Markdown, images and `src/site.ts` only.
 | About photo | `src/assets/portrait.jpg` (replace the file, keep the name) |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
-| "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper) |
+| Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
+| "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
 | Gallery photos (the sphere on the home page) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
@@ -165,6 +166,9 @@ real ones. Commit as `Add inspiration`.
   IBM Plex Mono for small uppercase labels.
 - Square corners, hairline rules, no shadows on page elements, no vertical
   bars between words.
+- The home page opens with a red poster that follows a reference Jeya chose.
+  It plays once per visit, can be skipped, is left out with reduced motion, and
+  `?intro` plays it again. Its colours stay the same in dark mode.
 - Home shows three large projects; the rest open as pictures with "Show more",
   and a button leads to `/projects/`.
 - Home only introduces the blog: one sentence and a button to `/blog/`.

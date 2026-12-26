@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Overlays from '../components/Overlays.astro';
+import Opening from '../components/Opening.astro';
 import { SITE } from '../site';
 import { url } from '../lib/site';
 
@@ -14,9 +15,11 @@ interface Props {
   dark?: boolean;
   /** the blog's white squared paper; use src/layouts/Blog.astro */
   paper?: boolean;
+  /** play the opening poster on the first visit (the home page) */
+  opening?: boolean;
 }
 
-const { title, description = SITE.description, image, article = false, dark = false, paper = false } = Astro.props;
+const { title, description = SITE.description, image, article = false, dark = false, paper = false, opening = false } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image ?? url('/og.png'), Astro.site);
@@ -42,6 +45,27 @@ const bar = paper ? ['#ffffff', '#12110b'] : ['#ece9e1', '#07080c'];
         if (m) m.setAttribute('content', m.dataset[d.dataset.theme]);
       })();
     </script>
+    {
+      opening && (
+        <script is:inline>
+          (function () {
+            // once per visit, when someone arrives from outside; never with
+            // reduced motion or a link to a section. ?intro plays it again.
+            var d = document.documentElement;
+            var again = /[?&]intro\b/.test(location.search);
+            var seen = false;
+            try {
+              seen = !!sessionStorage.getItem('opening');
+              sessionStorage.setItem('opening', '1');
+            } catch (e) {}
+            var inside = document.referrer.indexOf(location.origin + '/') === 0;
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (!again && (seen || inside || location.hash)) return;
+            d.classList.add('opening');
+          })();
+        </script>
+      )
+    }
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content={SITE.fullName} />
@@ -58,6 +82,7 @@ const bar = paper ? ['#ffffff', '#12110b'] : ['#ece9e1', '#07080c'];
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class:list={[{ darkroom: dark }]}>
+    {opening && <Opening />}
     <a class="skip" href="#main">Skip to content</a>
     <Header />
     <main id="main">

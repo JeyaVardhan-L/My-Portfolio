@@ -4,7 +4,6 @@ import Art from '../components/Art.astro';
 import Feature from '../components/Feature.astro';
 import ProjectCards from '../components/ProjectCards.astro';
 import Btn from '../components/Btn.astro';
-import CanSat from '../components/CanSat.astro';
 import Gallery from '../components/Gallery.astro';
 import heroArt from '../assets/art/hero.jpg';
 import { SITE } from '../site';
@@ -16,7 +15,7 @@ const top = projects.filter((p) => p.data.featured).slice(0, 3);
 const rest = projects.filter((p) => !top.includes(p));
 ---
 
-<Base>
+<Base opening>
   <section class="hero">
     <div class="wrap hero-hud label rise">
       <p>{SITE.intro.fields}</p>
@@ -52,33 +51,6 @@ const rest = projects.filter((p) => !top.includes(p));
         <i aria-hidden="true">+</i>
       </button>
       <Btn label={`See all ${projects.length} projects`} href={url('/projects/')} />
-    </div>
-  </section>
-
-  <section class="wrap section">
-    <div class="sec-head">
-      <h2 class="h-serif">On the bench</h2>
-      <p class="label">What I am building now</p>
-    </div>
-    <div class="build">
-      <div class="build-text">
-        <p class="label build-flag"><i aria-hidden="true"></i>{SITE.bench.status}</p>
-        <h3 class="build-title">{SITE.bench.title}</h3>
-        <p class="build-sum">{SITE.bench.summary}</p>
-        <dl class="build-specs">
-          {
-            SITE.bench.specs.map((s) => (
-              <div>
-                <dt class="label">{s.label}</dt>
-                <dd>{s.value}</dd>
-              </div>
-            ))
-          }
-        </dl>
-      </div>
-      <figure class="build-fig">
-        <CanSat />
-      </figure>
     </div>
   </section>
 
