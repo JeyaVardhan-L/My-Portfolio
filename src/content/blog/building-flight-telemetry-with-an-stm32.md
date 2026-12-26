@@ -1,6 +1,6 @@
 ---
-title: "Bare-Metal Sensor Fusion on STM32: From IMU Registers to Browser 3D Telemetry"
-summary: "Building a live flight telemetry pipeline: configuring MPU6050 sensor ranges on an STM32 Blue Pill, integrating gyro rates for 3D attitude, bypassing missing adapters with a hijacked Arduino Uno USB-UART bridge, and streaming real-time orientation into Three.js via the Web Serial API."
+title: "Sensor fusion on an STM32, shown live in the browser"
+summary: "A small board works out its own tilt 100 times a second and moves a 3D model in the browser, with an Arduino Uno standing in for the USB adapter I didn't have."
 date: 2026-11-11
 tags: ["Embedded"]
 hook: "Tilt a board, move a model"
@@ -8,166 +8,109 @@ pictureAlt: "Tall grass leaning in the wind in front of misty hills at dusk"
 figure: tilt
 ---
 
-When developing flight controllers and robotic gimbals, acquiring real-time spatial attitude—pitch, roll, and yaw—is a foundational requirement. Many hobby projects rely on bulky desktop Python scripts or intermediary native software to visualize telemetry.
+An STM32 Blue Pill reads a motion sensor 100 times a second, works out how it is tilted, and sends the angles over USB. A web page reads the port and moves a 3D model, so the aircraft on the screen tilts with the board in your hand.
 
-In the **STM32 Flight Telemetry** project, my objective was to construct a responsive telemetry pipeline connecting bare microcontroller hardware directly to a 3D browser visualizer:
+I built the first version in one evening in May 2026, with parts from a local shop. In November I rewrote the firmware, and that second version is the one described here. If you don't have the board, the [live page](https://jeyavardhan-l.github.io/STM32-Flight_Telemetry/?demo) plays a simulated flight.
 
-1. Interface an **STM32F103C8T6** ("Blue Pill") ARM Cortex-M3 microcontroller with an **InvenSense MPU6050** 6-axis IMU over I2C.
-2. Configure digital low-pass filtering and sensitivity ranges on the IMU for minimal phase delay.
-3. Compute pitch and roll from accelerometer gravity vectors and integrate gyroscope angular velocity for yaw over discrete time steps (`dt`).
-4. Overcome missing hardware by hijacking an Arduino Uno's onboard USB-to-TTL chip as a transparent 115,200 baud serial bridge.
-5. Ingest the serial stream directly inside Google Chrome using the browser's native **Web Serial API**.
-6. Render the physical board's orientation in real time with **Three.js**.
+## Reading the sensor
 
-Here is how each layer of the pipeline was constructed.
-
----
-
-## 1. Sensor Configuration & Kinematic Calculations
-
-The sensor platform pairs an **STM32F103C8T6** (72MHz ARM Cortex-M3) with an **MPU6050** containing a 3-axis accelerometer and 3-axis gyroscope.
-
-In `firmware/MPU_STMbp_Flight_telemetry/MPU_STMbp_Flight_telemetry.ino`, the sensor is configured during setup:
+The sensor is an MPU6050, which holds a three-axis accelerometer and a three-axis gyroscope. It talks to the board over I²C at 400 kHz.
 
 ```cpp
-#include <Wire.h>
-#include <Adafruit_MPU6050.h>
-#include <Adafruit_Sensor.h>
+mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
+mpu.setGyroRange(MPU6050_RANGE_500_DEG);
+mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);  // the sensor's own low-pass filter
+```
 
-Adafruit_MPU6050 mpu;
+This is not bare-metal code. It uses the Arduino core for STM32 and Adafruit's library for the sensor. Moving it to ST's own tools is still on my list.
 
-unsigned long lastTime = 0;
-float yawAngle = 0.0;
+## Two sensors that are each half right
 
-void setup(void) {
-  Serial1.begin(115200);
-  delay(1000); 
+The accelerometer feels gravity. When the board is still, that tells you which way is down, and pitch and roll follow from it:
 
-  if (!mpu.begin()) {
-    while (1) { delay(10); } 
-  }
-  
-  // Set accelerometer range (+/- 8g) and gyro range (+/- 500 deg/s)
-  mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
-  mpu.setGyroRange(MPU6050_RANGE_500_DEG);
-  
-  // Open up internal hardware low-pass filter to 44Hz to minimize input lag
-  mpu.setFilterBandwidth(MPU6050_BAND_44_HZ); 
+```text
+pitch = atan2(ay, az)
+roll  = atan2(-ax, sqrt(ay² + az²))
+```
 
-  delay(100);
-  lastTime = millis();
+It is also noisy, and sliding the board sideways fools it.
+
+The gyroscope measures how fast the board is turning. Adding up its readings gives a smooth angle that reacts quickly, but every small error is added up too, so the angle slowly drifts.
+
+A complementary filter uses both. On every reading it takes 98% from the gyroscope and 2% from the accelerometer. The movement comes from the gyroscope, and the accelerometer keeps pulling the angle back to the truth.
+
+```cpp
+static float fuse(float angle, float rateDps, float accAngle, float dt) {
+  const float predicted = angle + rateDps * dt;
+  return wrap180(predicted + (1.0f - ALPHA) * wrap180(accAngle - predicted));
 }
 ```
 
-By opening the digital filter bandwidth to 44Hz, high-frequency motor vibration is attenuated while avoiding the severe phase lag that narrower filters introduce.
+`ALPHA` is 0.98. The inner `wrap180` is for when the board is upside down, where the angle jumps from 180° to -180°. Without it, the correction would pull the angle the long way round.
 
----
+## Timing and calibration
 
-## 2. Attitude Estimation & Gyro Integration
+Adding up gyroscope readings only works if you know how much time passed between them. My first version used `delay(10)` and `millis()`, which counts whole milliseconds. On a 10 ms loop that is an error of up to about 10% in every step. The new version runs on a fixed 10 ms tick and measures it with `micros()`.
 
-Inside the main execution loop, sensor readings are converted into spatial orientation angles:
+At start-up the board also averages 500 gyroscope readings, which takes about two seconds while you keep it still. That average is the sensor's constant error, and it is subtracted from every reading afterwards. This fixed more of the drift than any tuning did.
 
-1. **Pitch & Roll via Trigonometry**: Accelerometer vectors measure gravity direction:
-   ```cpp
-   float pitch = atan2(a.acceleration.y, a.acceleration.z) * 180.0 / PI;
-   float roll  = atan2(-a.acceleration.x, sqrt(a.acceleration.y * a.acceleration.y + 
-                       a.acceleration.z * a.acceleration.z)) * 180.0 / PI;
-   ```
-2. **Yaw via Numerical Integration**: Since a 6-axis IMU lacks a magnetometer to measure absolute heading, yaw is computed by integrating the z-axis gyroscope angular rate across the loop duration `dt`:
-   ```cpp
-   unsigned long currentTime = millis();
-   float dt = (currentTime - lastTime) / 1000.0; // Seconds elapsed
-   lastTime = currentTime;
+Yaw still drifts slowly. Gravity says nothing about which way the board is facing, and this sensor has no compass. Turning slower than half a degree per second is ignored, so a board at rest doesn't creep.
 
-   // Integrate gyro angular rate
-   yawAngle += (g.gyro.z * 180.0 / PI) * dt;
-   ```
-3. **High-Rate Output**: The formatted attitude packet is transmitted over USART1 at 100Hz:
-   ```cpp
-   Serial1.print(pitch);
-   Serial1.print(",");
-   Serial1.print(roll);
-   Serial1.print(",");
-   Serial1.println(yawAngle);
+## The adapter I didn't have
 
-   delay(10); // 100 updates per second
-   ```
+The ST-Link that programs the STM32 doesn't carry its serial output, so I needed a USB-to-serial adapter. I didn't have one, but I did have an Arduino Uno.
 
----
+Every Uno has a second chip, an ATmega16U2, whose only job is USB. If you wire the Uno's RESET pin to ground, its main processor stays asleep and lets go of the serial pins. The second chip is then free to work for another board.
 
-## 3. The Hardware Bridge Hack: Hijacking an Arduino Uno
+| Blue Pill | Arduino Uno |
+| --- | --- |
+| PA9 (TX) | D1 (TX) |
+| PA10 (RX) | D0 (RX) |
+| GND | GND |
 
-When building the testbed, I lacked a dedicated FTDI or CP2102 USB-to-UART converter to interface the STM32's hardware serial pins (`PA9`/`PA10`) with my development computer.
+TX to TX looks wrong, and here it is right. The label on D1 is written for the main processor, which is asleep. For the USB chip, D1 is the pin it listens on.
 
-Rather than waiting for components to ship, I implemented a zero-cost hardware bypass using a spare **Arduino Uno**:
+## From the USB port to the screen
 
-1. Tie the Arduino's `RESET` pin directly to `GND`. This disables the ATmega328P microcontroller, holding its I/O lines in a high-impedance state.
-2. Connect STM32 `PA9` (USART1 TX) to Arduino `Pin 0` (RX).
-3. Connect STM32 `PA10` (USART1 RX) to Arduino `Pin 1` (TX).
-4. Connect common ground between boards.
+Each reading travels as one line of text with pitch, roll and yaw in degrees:
 
-The onboard ATmega16U2 USB-to-Serial converter on the Arduino Uno now acts as a high-speed, transparent 115,200 baud USB-UART adapter, delivering STM32 serial packets straight to the PC USB port.
+```text
+12.48,-3.07,0.00
+```
 
----
-
-## 4. Web Serial API: Direct Hardware-to-Browser Ingestion
-
-Traditionally, reading a COM port requires writing a native desktop application in Python, C++, or Electron. Instead, modern browsers provide the **Web Serial API** (`navigator.serial`), enabling web applications to communicate directly with microcontrollers:
+Chrome and Edge can open a serial port from a web page through the Web Serial API. There is nothing to install and no server in between, but not every browser supports it.
 
 ```javascript
-// Request USB serial port from user
 const port = await navigator.serial.requestPort();
 await port.open({ baudRate: 115200 });
-
-const textDecoder = new TextDecoderStream();
-const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
-const reader = textDecoder.readable.getReader();
-
-let buffer = '';
-while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-
-    let lines = buffer.split('\n');
-    buffer = lines.pop(); // Retain partial packet
-
-    for (const line of lines) {
-        const parts = line.trim().split(',');
-        if (parts.length === 3) {
-            const pitch = parseFloat(parts[0]);
-            const roll  = parseFloat(parts[1]);
-            const yaw   = parseFloat(parts[2]);
-            if (!isNaN(pitch) && !isNaN(roll) && !isNaN(yaw)) {
-                updateVisualizer(pitch, roll, yaw);
-            }
-        }
-    }
-}
 ```
 
-This architecture completely eliminates native desktop dependencies, allowing any computer with a Chromium browser to function as a live telemetry ground station.
-
----
-
-## 5. Real-Time 3D Rendering with Three.js
-
-In the frontend (`index.html`), the incoming orientation angles are bound directly to a 3D model:
+The data arrives in pieces that can end in the middle of a line, so the page keeps the unfinished part and waits for the rest:
 
 ```javascript
-function updateVisualizer(pitchDeg, rollDeg, yawDeg) {
-    // Convert degrees to radians
-    const pitchRad = (pitchDeg * Math.PI) / 180;
-    const rollRad  = (rollDeg  * Math.PI) / 180;
-    const yawRad   = (yawDeg   * Math.PI) / 180;
-
-    // Apply Euler rotation in Y-X-Z order
-    model.rotation.set(pitchRad, yawRad, rollRad, 'YXZ');
-}
+buffer += decoder.decode(value, { stream: true });
+const lines = buffer.split("\n");
+buffer = lines.pop();  // keep the partial last line for the next chunk
 ```
 
-The resulting dashboard delivers fluid, responsive 60 FPS 3D tracking that mirrors the physical movement of the STM32 board with minimal input latency.
+Each line is also checked before it is used. In JavaScript `Number("")` is 0, so a line that got cut off could otherwise snap the model back to level.
 
-All firmware files, circuit wiring diagrams (`assets/Circuit.png`), and the dashboard code are openly available in the GitHub repository.
+After that, Three.js needs one line. The model applies yaw first, then pitch, then roll.
+
+```javascript
+model.rotation.set(pitch * DEG, yaw * DEG, -roll * DEG);
+```
+
+## What I got wrong the first time
+
+In November I read the repository again the way a stranger would. My write-up described a filter that the firmware never had. The code took pitch and roll from the accelerometer alone, and yaw from the raw gyroscope.
+
+The filter, the calibration and the timing described above are all in version 2. The [development log](https://github.com/JeyaVardhan-L/STM32-Flight_Telemetry/blob/main/Report.md) now says what each version really did, and the first version is kept under its own tag.
+
+There are limits left. Close to 90° of pitch the angles stop making sense, which a filter based on quaternions would fix. A long, steady push also confuses the accelerometer, because the filter assumes the only force on the board is gravity.
+
+The firmware, the wiring diagram and the web page are on [GitHub](https://github.com/JeyaVardhan-L/STM32-Flight_Telemetry).
+
+---
 
 [← back to the blog](/blog/)

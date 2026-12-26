@@ -1,6 +1,6 @@
 ---
-title: "Can a 3D LiDAR Pipeline Meet a 10Hz Hard Deadline on Low-Power Compute?"
-summary: "An empirical investigation into real-time LiDAR odometry feasibility: benchmarking point-cloud filtering, KD-tree ICP registration, and latency distributions against 100ms physical sensor deadlines on the Oxford Newer College dataset."
+title: "How much computer does LiDAR odometry need?"
+summary: "I timed LiDAR odometry on real recordings to find out which sensor and which small computer can finish every scan before the next one arrives."
 date: 2026-11-08
 tags: ["Robotics"]
 hook: "Can a small computer keep up with a LiDAR?"
@@ -8,133 +8,85 @@ pictureAlt: "Sunlight coming through a tree onto leaves and a pale wall"
 figure: scan
 ---
 
-In autonomous robotics and unmanned aerial vehicle (UAV) systems, spatial localization is often driven by 3D LiDAR sensors. Sensors such as the Ouster OS1 or Velodyne VLP-16 spin at a mechanical frequency of 10Hz, firing laser pulses to deliver a fresh point cloud every 100 milliseconds.
+A LiDAR that spins ten times a second delivers a new scan every 100 ms. A robot that works out its position from those scans has to finish each one before the next arrives, and still leave time for mapping, planning and control. If it falls behind, it steers by old information.
 
-This physical frequency imposes a non-negotiable hard real-time deadline:
+I wanted to know how much computer that takes before buying any hardware. The answer is four small cores and a 64-beam sensor, as long as the robot doesn't turn quickly.
 
-```
-T_arrival = 100 ms (at 10 Hz)
-```
+When this post first went up I had only the method. The measurements finished on 26 November 2026, and I have rewritten the post around them.
 
-If the companion computer on board the vehicle takes longer than 100ms to ingest, filter, and register a single scan against previous frames, a processing backlog begins. Scans queue up in system memory, estimation latency compounds, and the vehicle's flight controller acts on increasingly stale spatial state.
+## How a robot gets its position from scans
 
-Before procuring or building physical UAV flight hardware or companion computers, I developed the **Autonomous Navigation Baseline Research Pipeline** (`Baseline_tests_for_AutoNav`)—an empirical software suite using authentic recordings from the **Newer College (Oxford)** robotics dataset to systematically evaluate whether baseline Iterative Closest Point (ICP) odometry can maintain this 100ms deadline.
+Take the new scan, find the small movement that lines it up with the previous one, and add that movement to the position so far. This is called scan-to-scan odometry.
 
-Here is the architectural breakdown and experimental methodology.
+Lining up two scans is done with ICP, short for iterative closest point. For every point in the new scan, find the nearest point in the old one. Work out the turn and shift that bring those pairs together. Repeat until it stops improving.
 
----
-
-## 1. The Raw Data Challenge: 28,000 Points per Frame
-
-The Newer College dataset captures dense 3D point clouds recorded from a sensor platform navigating historic Oxford collegiate courtyards. A single unprocessed Ouster OS1-64 frame contains approximately **28,400 raw 3D coordinate points** (`x, y, z`, plus intensity and ring index):
-
-```
-Raw data volume = 28,400 points * 3 floats * 4 bytes * 10 Hz ≈ 3.4 MB/s
-```
-
-While 3.4 MB/s is modest for host memory bandwidth, the computational complexity of point-to-point ICP registration scales with the number of points:
-
-```
-Naive ICP Search: O(N_source * N_target)
-KD-Tree Accelerated ICP: O(N_source * log(N_target))
-```
-
-Attempting to run KD-tree nearest-neighbor queries on 28,400 source points against 28,400 target points across multiple iterations introduces severe processing latency that easily exceeds the 100ms threshold on low-power architectures.
-
----
-
-## 2. Spatial Downsampling via Voxel Grid Filtering
-
-To reduce registration latency, the point cloud must be downsampled without destroying structural planar surfaces (such as walls, pillars, and curbs) needed for geometric alignment.
-
-Random downsampling is problematic because it discards critical sparse geometric edges while retaining redundant dense clusters near the sensor center. Instead, the pipeline implements a **Voxel Grid Filter**:
-
-1. Bound the active point-cloud field (rejecting points closer than `0.5m` or farther than `50m`).
-2. Divide the 3D bounding envelope into uniform cubic voxels of side length `r`.
-3. Compute a spatial hash key for each coordinate:
-   ```python
-   voxel_x = int(np.floor(x / r))
-   voxel_y = int(np.floor(y / r))
-   voxel_z = int(np.floor(z / r))
-   voxel_key = (voxel_x, voxel_y, voxel_z)
-   ```
-4. Group points within each voxel cell and replace them with their mathematical centroid:
-   ```python
-   centroid = np.mean(points_in_voxel, axis=0)
-   ```
-
-Increasing the voxel dimension `r` reduces point count `N` significantly: an `r = 0.20m` filter typically reduces raw 28,000-point clouds by roughly **75% to 80%**, while retaining sufficient planar structure for robust nearest-neighbor correspondence.
-
----
-
-## 3. The ICP Registration Engine
-
-Once downsampled, the current scan `P` is aligned to the reference scan `Q` by solving for the rigid Euclidean transform matrix `[R | t]`:
-
-```
-minimize: Sum || (R * p_i + t) - q_i ||^2
-```
-
-In `src/autonav_baseline/lidar/odometry.py`, the registration executes iteratively:
-
-1. **Spatial Indexing**: Construct a balanced KD-tree from target points `Q` (`k=1` nearest neighbor).
-2. **Correspondence Matching & Pruning**: Query nearest neighbors in `Q` for each `p_i` in `P`, rejecting pairs whose Euclidean separation exceeds a maximum distance threshold `d_max` (eliminating dynamic objects and newly revealed scene elements).
-3. **Singular Value Decomposition (SVD)**:
-   - Calculate centroids `mu_p = mean(P_matched)` and `mu_q = mean(Q_matched)`.
-   - Center both point sets: `P_c = P_matched - mu_p`, `Q_c = Q_matched - mu_q`.
-   - Compute cross-covariance matrix: `H = P_c^T * Q_c`.
-   - Decompose via SVD: `U, S, V_T = np.linalg.svd(H)`.
-   - Derive optimal rotation: `R = V_T.T * U.T`.
-   - Prevent reflection singularities: if `det(R) < 0`, invert the sign of `V_T`'s final column.
-   - Compute translation: `t = mu_q - R * mu_p`.
-4. **Convergence Check**: Update points and repeat until the Frobenius norm of delta transformation falls below tolerance (`< 1e-4`) or the iteration ceiling is reached.
-
-Accumulating these relative transformations produces the estimated 6-DoF vehicle trajectory:
-
-```
-T_0^k = T_0^{k-1} * T_{k-1}^k
-```
-
----
-
-## 4. Empirical Timing Profiler: Distribution vs. Average Latency
-
-When profiling real-time robotics software, reporting only the *mean* latency is inadequate. A pipeline that averages 40ms but experiences periodic 120ms spikes will fail physical real-time deadlines, resulting in dropped sensor frames and tracking divergence.
-
-In `src/autonav_baseline/timing/profiler.py`, the pipeline wraps each stage in a high-resolution timer (`time.perf_counter()`) and computes statistical distributions across scan sequences:
+The turn and shift have an exact solution:
 
 ```python
-def compute_distribution(samples: list[float]) -> dict[str, float]:
-    """Compute mean, median, p95, p99, min, max, std of a series in milliseconds."""
-    if not samples:
-        return {"mean": 0.0, "median": 0.0, "p95": 0.0, "p99": 0.0, "min": 0.0, "max": 0.0, "std": 0.0}
-    arr = np.asarray(samples, dtype=np.float64)
-    return {
-        "mean": float(np.mean(arr)),
-        "median": float(np.median(arr)),
-        "p95": float(np.percentile(arr, 95)),
-        "p99": float(np.percentile(arr, 99)),
-        "min": float(np.min(arr)),
-        "max": float(np.max(arr)),
-        "std": float(np.std(arr)),
-    }
+p = source - centroid_source
+q = target - centroid_target
+
+u, _, vt = np.linalg.svd(p.T @ q)
+r = vt.T @ u.T
+t = centroid_target - r @ centroid_source
 ```
 
-The profiler monitors:
-- **P50 (Median)**: Baseline processing latency during nominal scene geometry.
-- **P95 / P99 Percentiles**: Peak tail latencies caused by scene clutter or difficult registration convergences.
-- **Deadline Violation Rate**: Percentage of frames exceeding the 100ms budget.
+(The full version also catches the case where the result comes out mirrored.)
+
+Finding the nearest points is the slow part, because it runs again for every point on every round.
+
+## Fewer points first
+
+One scan from an Ouster OS1-64 has 65,536 points. The pipeline drops anything closer than 0.5 m or farther than 50 m, then divides space into small cubes and keeps one average point per cube. With 0.15 m cubes, about 32,000 points are left.
+
+Bigger cubes look like an easy way to go faster, and they aren't. On the hardest recording, 0.4 m cubes cut the points to a third and the tracking fell apart. Only 6% of the scans could be lined up.
+
+## Why the average isn't enough
+
+A pipeline that takes 40 ms on average and 120 ms now and then still misses scans. So I looked at the slow end: P99, the time that 99 out of 100 scans stay under.
+
+I also wrote my rules down before the main set of runs. P99 had to be 50 ms or less, half the time available, because the rest of the robot's software runs on the same computer. Drift had to stay within 2% over 10 m.
+
+## Python was the slow part
+
+I made 168 measured runs on public recordings that come with accurate ground truth, from the Newer College and Oxford Spires datasets. These three used the same laptop and the same scans:
+
+| Version | Typical time per scan | Position error over 22.5 m |
+| --- | --- | --- |
+| ICP in Python | 170 ms | 0.51 m |
+| ICP, compiled | 14.5 ms | 0.55 m |
+| GICP, compiled | 16.5 ms | 0.08 m |
+
+In Python, 88% of the scans were late. The same algorithm in compiled code was 11.7 times faster. GICP is a version of ICP that also uses the shape of the surface around each point. It costs 2 ms more and the position error is much smaller, so that is the one I would run.
+
+## Which sensor and which computer
+
+To compare sensors without buying them, I took a 128-beam recording and removed beams to imitate cheaper ones. At walking pace, 64 beams at 10 Hz stayed inside the 2% limit. That is about 655,000 points a second. With 32 beams or fewer it lost track on the middle recording, and in two cases already on the easiest one.
+
+For the computer, I tied the program to a few cores of my laptop at a time. Its four efficiency cores use the same design as the Intel N100 found in small PCs. With the 64-beam sensor on the hardest recording, P99 was 40 ms on four of those cores and 125 ms on one. Four keep up with room to spare, and one can't.
+
+## Where it stops working
+
+The hardest recording has turns of up to 34° between one scan and the next. No sensor passed my accuracy rule there. Even the full 128 beams drifted 11.6% over 10 m, and most of the cheaper ones lost track.
+
+So by the rule I set in advance, no sensor qualified. The 64-beam answer comes from looking again at the calmer recordings after I had seen the results.
+
+More beams or more cores don't fix fast turns. The robot needs a motion sensor to tell it roughly how far it turned before the scans are lined up.
+
+## Mistakes I found on the way
+
+The early code added up movements backwards. If the sensor moved forward one metre, it reported one metre back. A test with an answer worked out by hand now covers this.
+
+It also trusted every result that the solver returned. Two unrelated scans, taken 24.8 seconds apart, were once reported as a good match. Now a match counts only if enough points agree, the error is small and the movement is believable.
+
+The last one was about measuring. The same Python code on the same laptop took 750 ms per scan on Windows with other programs running, and 170 ms on Ubuntu with the clock speed settings fixed. Every run now records the conditions it was made in.
+
+## What I haven't measured
+
+I haven't run this on a Raspberry Pi or a Jetson. The numbers for those boards on the results site are projections and are labelled that way. The recordings were made with a handheld sensor, so the vibration of a real robot is missing too.
+
+This grew out of an earlier team project. The [results site](https://jeyavardhan-l.github.io/lidar-compute-sizing/) has the charts, and the code and the decision log are on [GitHub](https://github.com/JeyaVardhan-L/lidar-compute-sizing).
 
 ---
-
-## 5. Architectural Findings & Hardware Selection Methodology
-
-As documented in the repository's `hardware-requirements-methodology.md`, hardware selection should never precede empirical measurement. The baseline tests demonstrated:
-
-1. **Pure Python/NumPy single-threaded KD-trees struggle under companion power limits**: Processing raw point clouds without spatial downsampling cannot sustain 10Hz. Voxel filtering is essential to bound `N`.
-2. **Initial Guess Sensitivity**: Scan-to-scan ICP requires a good initial pose guess. When angular velocity increases between consecutive frames, ICP requires significantly more iterations to converge. Fusing high-rate IMU angular rates is crucial to seed `R_0`.
-3. **Evidence-Driven Hardware Derivation**: Rather than guessing compute requirements (e.g., arbitrarily demanding high-end SBCs), the repository provides automated test suites (35 passing unit tests) to establish empirical bounds for memory, CPU usage, and latency before hardware procurement.
-
-All datasets configs, registration scripts, and test suites are openly accessible in the GitHub repository.
 
 [← back to the blog](/blog/)

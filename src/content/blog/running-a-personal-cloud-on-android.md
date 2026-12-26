@@ -1,138 +1,85 @@
 ---
-title: "Repurposing an Android Tablet into an Always-On Private Cloud Server"
-summary: "Architecting Batcave Cloud: transforming an idle Samsung Galaxy Tab S6 Lite into a silent Linux personal server running Python, Flask, and SQLite in Termux with session security, CSRF defense, and filesystem path sandboxing."
+title: "Turning a broken Android tablet into a home server"
+summary: "How a Galaxy Tab with a broken screen became a small private cloud for my files and notes, and what I did to keep them safe."
 date: 2026-09-18
 tags: ["Infrastructure"]
 hook: "Old tablet, new cloud"
 pictureAlt: "Pixel art of a laptop on the grass under a tree, with clouds in the sky and on its screen"
 ---
 
-Smartphones and tablets with damaged screens or discontinued vendor updates frequently end up discarded. Yet under the glass, these devices contain capable multi-core 64-bit ARM processors, generous LPDDR4 memory, dedicated power management integrated circuits (PMICs), and built-in battery uninterruptible power supplies (UPS).
+I had a Galaxy Tab S6 Lite with a broken screen. The battery, the Wi-Fi and the processor were all fine, so I turned it into a server. It is called Batcave Cloud, and it keeps my files, notes, ideas, photos and projects on my home network.
 
-When my screen-damaged Samsung Galaxy Tab S6 Lite (SM-P615) was retired from handheld use, I transformed it into **Batcave_Cloud**—an always-on, self-hosted private personal cloud server operating across my local network.
+## Why a tablet works
 
-Here is the architectural breakdown of the software stack, defensive security controls, and hardware deployment model.
+It has eight cores, 4 GB of memory and 64 GB of storage, and it makes no noise because there is no fan. The 7,040 mAh battery keeps it running through short power cuts. Since it is always plugged in, I use Samsung's Protect Battery setting, which stops charging at 85%.
 
----
+I didn't have to root it. An app called Termux gives you a Linux command line on top of Android 13, and I manage the tablet from my computer over SSH.
 
-## 1. The Hardware Deployment Node
+Android likes to put apps to sleep, which is bad for a server. Two things keep it awake:
 
-Single-board computers (like the Raspberry Pi) are popular for home servers, but a repurposed Android tablet offers distinct hardware characteristics:
+1. Battery optimisation is turned off for Termux in the Android settings.
+2. I run `termux-wake-lock` before starting the server.
 
-- **SoC & Compute**: Samsung Exynos 9611 (octa-core 64-bit ARM: 4x Cortex-A73 @ 2.3GHz + 4x Cortex-A53 @ 1.7GHz).
-- **RAM**: 4GB LPDDR4x memory.
-- **Built-in Power Buffer**: An integrated 7,040 mAh lithium-polymer battery serves as a natural uninterrupted power supply (UPS) during momentary power outages.
-- **Cooling**: 100% silent passive thermal dissipation without mechanical fans.
-- **Environment**: Android 13 with **Termux** (proot-free native Linux userland) and an OpenSSH daemon for remote management over local Wi-Fi.
+The code sits in Termux's private storage and my files sit in the tablet's shared storage. Git only ever sees the code, so it can't pick up a personal photo by accident.
 
-To preserve battery health during continuous wall-power connection, Samsung's built-in **"Protect Battery"** feature caps maximum charging at 85% capacity, reducing high-voltage electrolyte stress.
+## What runs on it
 
----
+The server is written in Python with Flask. Notes, ideas and projects are in a SQLite database, and files are ordinary files in ordinary folders. The pages are built on the server.
 
-## 2. Minimalist Software Architecture: Batcave v0.5.1
+There are ready-made clouds like Nextcloud. They hide how a server works, and that was the part I wanted to learn.
 
-Rather than deploying heavyweight enterprise container bundles (such as Nextcloud, which can consume upwards of 1GB of memory on idle), Batcave_Cloud was engineered from first principles:
+## Staying inside the folder
 
-```
-server/
-├── app.py         # Application Factory & Configuration
-├── auth.py        # Session Authentication & CSRF Protection
-├── config.py      # Environment Loading & Storage Paths
-├── database.py    # SQLite Schema & Migration Management
-├── routes.py      # Clean Blueprint HTTP Controllers
-└── storage.py     # Filesystem Sandboxing & Atomic File I/O
-```
-
-- **Runtime**: Python 3 running a modular Flask application factory.
-- **Database**: SQLite 3 with clean relational schemas for metadata, notes, and task ideas.
-- **Frontend**: Clean server-rendered HTML5 templates, responsive CSS, and minimal vanilla JavaScript without framework overhead.
-- **Footprint**: Minimal memory consumption, leaving ample system RAM for disk caching.
-
----
-
-## 3. Filesystem Sandboxing & Path Traversal Prevention
-
-When developing a web-based file management interface, preventing directory traversal attacks (`../`) is a critical security requirement. A malicious or malformed request containing `../../etc/` or relative path escapes could compromise the host userland.
-
-In `server/storage.py`, Batcave_Cloud enforces canonical filesystem boundaries using Python's `pathlib.Path`:
+A file manager on the web takes paths from the browser, and someone could send `../../etc/passwd` to try to climb out of the storage folder. Every path goes through one function first:
 
 ```python
-class InvalidPathError(ValueError):
-    pass
-
 def resolve_path(root: Path, relative_path: str, *, allow_root: bool = True) -> Path:
-    """
-    Resolves a relative path and verifies it resides strictly within the storage root.
-    Raises InvalidPathError if a path traversal attempt is detected.
-    """
     relative_path = relative_path.strip().strip("/")
     root_resolved = root.resolve()
     candidate = (root / relative_path).resolve()
-
     try:
-        # candidate must be a subpath of root_resolved
         candidate.relative_to(root_resolved)
     except ValueError as error:
         raise InvalidPathError("Invalid path.") from error
-
     if not allow_root and candidate == root_resolved:
         raise InvalidPathError("The Files root cannot be modified.")
-
     return candidate
 ```
 
-By resolving symlinks and calling `candidate.relative_to(root_resolved)`, any attempt to escape the designated storage directory throws an explicit `InvalidPathError` before filesystem I/O occurs.
+`resolve()` works out where a path really ends up, after following every `..` and every link. The check comes after that. Looking for `..` in the text of the path would miss a link inside the folder that points somewhere else.
 
-Additionally:
-- Uploaded filenames are sanitized through `werkzeug.utils.secure_filename`.
-- Disk capacity is monitored dynamically via `shutil.disk_usage(root)`.
-- Uploads use exclusive write modes (`save_new_upload`) to prevent accidental overwrites.
+## Uploads that don't overwrite
 
----
+A new file is opened in Python's `xb` mode, which fails if the name is already taken. Checking and creating happen in one step, so two uploads that arrive together can't overwrite each other. If an upload breaks off halfway, the partial file is deleted.
 
-## 4. Authentication & CSRF Defense
+Photos get one more check. The server opens the image and compares what is inside with the file extension, and it rejects images built to fill up the memory.
 
-To secure the single-user workspace against unauthorized local network access and cross-site request forgery:
+## Logging in
 
-1. **Password Verification**: Authentication relies on Werkzeug's cryptographic password hashing (`check_password_hash`), protecting user credentials.
-2. **Session Gatekeeper**: Sensitive view functions are protected by a `@login_required` decorator that validates the authenticated session state.
-3. **Per-Session CSRF Tokens**: All mutating state requests (POST actions for file uploads, deletions, and note creation) are guarded by `@csrf_protect` in `server/auth.py`:
+There is one user and one password, and only a salted hash of the password is stored. The server won't start until I have set the password and a secret key, so there is never a default one to forget about.
+
+Every form carries a random token, and a change without the right token is refused. That stops another website from sending requests in my name. Both checks sit in one place and run before every request:
 
 ```python
-import secrets
-
-def csrf_token() -> str:
-    token = session.get("csrf_token")
-    if token is None:
-        token = secrets.token_urlsafe(32)
-        session["csrf_token"] = token
-    return token
-
-def valid_csrf_token(token: str | None) -> bool:
-    expected = session.get("csrf_token")
-    return bool(token and expected and secrets.compare_digest(token, expected))
+@app.before_request
+def require_login_and_csrf():
+    allowed_endpoints = {"static", "login"}
+    if request.endpoint not in allowed_endpoints and not session.get("authenticated"):
+        return redirect(url_for("login", next=request.path))
+    if request.method == "POST" and not valid_csrf_token(request.form.get("csrf_token")):
+        abort(400, "Your form expired or has an invalid security token.")
 ```
 
-Using `secrets.compare_digest` provides constant-time token comparison, preventing timing side-channel vulnerabilities.
+I put it there so that a new page is protected even if I forget about it.
+
+## What it can't do yet
+
+It uses plain HTTP and doesn't limit login attempts, so it stays on my home network and is never opened to the internet. Backups are still done by hand. Those come next, and safe access from outside comes after that.
+
+It has 65 automated tests. They run in temporary folders, so they never touch my real files.
+
+The code and the setup steps are on [GitHub](https://github.com/JeyaVardhan-L/Batcave_Cloud).
 
 ---
-
-## 5. Verification & Test Suite
-
-The reliability of Batcave_Cloud is backed by an automated test suite. The repository contains **65 passing automated tests across 6 test modules** executing via `pytest`:
-
-```
-tests/
-├── test_foundation.py        # Config, Auth & Database Fixtures
-├── test_files_v03.py         # Path Traversal & Atomic Uploads
-├── test_notes_v041.py        # Notes CRUD & Search Indexes
-├── test_ideas_v042.py        # Project Ideas Engine
-├── test_projects_v043.py     # Workspace Organization
-└── test_dashboard_v051.py    # Metric Aggregation & Health Checks
-```
-
-Building Batcave_Cloud demonstrated that thoughtful, minimalist software architecture can transform retired consumer hardware into a private, inspectable, and secure self-hosted personal server.
-
-All application code, blueprints, and test suites are openly available on GitHub.
 
 [← back to the blog](/blog/)

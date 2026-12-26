@@ -1,6 +1,6 @@
 ---
-title: "Mitigating Avian False Alarms in Airspace Surveillance with YOLO11"
-summary: "Training Ultralytics YOLO11s on 8,888 aerial images with 15,018 annotations across Aircrafts, Birds, and Drones, achieving 90.0% mAP@50, integrated with a real-time 2D tactical polar radar display."
+title: "Teaching YOLO11 to tell drones from birds"
+summary: "I trained YOLO11 on 8,888 pictures of aircraft, birds and drones, then found out why its scores look better than they should."
 date: 2026-11-12
 tags: ["Vision"]
 hook: "Bird or drone?"
@@ -8,113 +8,95 @@ pictureAlt: "White birds flying in a line across a dark green forest"
 figure: detect
 ---
 
-In modern perimeter defense, critical infrastructure monitoring, and airport ground surveillance, unauthorized drones (Unmanned Aerial Systems or UAS) present significant security and operational hazards. Automated optical cameras are widely deployed to detect incoming aerial objects.
+A camera watching the sky for drones is no use if it raises the alarm every time a bird flies past. From far away the two look alike, so I trained a model to sort what it sees into aircraft, birds and drones.
 
-However, computer vision systems monitoring the sky face two persistent challenges:
-1. **Avian False Alarms**: At medium to long distances, a bird soaring or flapping its wings exhibits visual profiles remarkably similar to small commercial multi-rotors (e.g., DJI quadcopters). Frequent bird alerts cause operator fatigue.
-2. **High-Contrast Sky Backgrounds**: Detecting small aerial objects against varying sky lighting (clear, overcast, backlit) requires balanced, domain-specific training data.
+On 1,778 validation images it scores 0.899 mAP@50. That number is probably too high, and I explain why further down.
 
-To address these challenges, I built a specialized computer vision pipeline using **Ultralytics YOLO11** trained on a curated dataset of **8,888 aerial images** with **15,018 annotations**, paired with a custom real-time **2D polar tactical radar** display.
+## The data
 
-Here is an analysis of the dataset, model training benchmarks, and situational radar interface.
+I used a public dataset from Roboflow Universe, `drone-detection-axkso` version 3 (CC BY 4.0). It has 8,888 images and 15,018 labelled boxes, and I trained on about 80% of the images:
 
----
+| Class | Boxes for training | Boxes for validation |
+| --- | --- | --- |
+| Aircraft | 4,025 | 977 |
+| Bird | 3,826 | 1,159 |
+| Drone | 4,073 | 958 |
 
-## 1. Dataset Curation and Partitioning
+Planes, jets and helicopters share one class, because the original labels don't separate them.
 
-Effective object detection starts with clean data. Public general-purpose datasets frequently bundle high-altitude commercial airliners with ground clutter or lack balanced negative samples.
+Every image is only 227 × 227 pixels. A distant drone can be a few pixels wide.
 
-As documented in `docs/dataset.md`, the dataset contains **8,888 paired images and annotations** partitioned in an 80/20 split:
-- **Train**: 7,110 images
-- **Validation**: 1,778 images
+## Training
 
-### Class Distribution (15,018 Total Annotations)
-
-The dataset balances three primary aerial classes:
-
-| Class ID | Class Name | Train Instances | Validation Instances | Total Instances | Description |
-| :---: | :--- | :---: | :---: | :---: | :--- |
-| `0` | `Aircrafts` | 4,025 | 977 | **5,002** | Fixed-wing airplanes, commercial jets, and helicopters. |
-| `1` | `Bird` | 3,826 | 1,159 | **4,985** | Avian wildlife flying in sky/clouds (mitigates false alarms). |
-| `2` | `Drone` | 3,923 | 1,108 | **5,031** | Multi-rotor UAVs, quadcopters, and commercial drones. |
-| **Total** | | **11,774** | **3,244** | **15,018** | |
-
----
-
-## 2. Model Training with YOLO11 Small (`yolo11s.pt`)
-
-The detector was trained using the **YOLO11 Small (`yolo11s.pt`)** architecture, balancing high inference frame rates on edge hardware with strong spatial feature extraction:
+I started from YOLO11s, the small version of the model, which already knows how to find everyday objects. The second and final run used these settings:
 
 ```python
 from ultralytics import YOLO
 
-# Initialize YOLO11 Small pretrained weights
-model = YOLO('yolo11s.pt')
-
-# Train on custom airborne dataset (640x640 resolution)
-results = model.train(
-    data='configs/airborne_dataset.yaml',
-    epochs=100,
-    imgsz=640,
-    batch=16,
-    optimizer='AdamW',
-    patience=20, # Early stopping
-    device=0,
-)
+model = YOLO("yolo11s.pt")
+model.train(data="data.yaml", epochs=57, imgsz=640, batch=16, patience=5)
 ```
 
-### Architectural Features Utilized:
-- **C3k2 Blocks**: Cross Stage Partial blocks with optimized kernel hierarchies, capturing fine edges (such as quadcopter rotor arms and propeller blades).
-- **SPPF (Spatial Pyramid Pooling - Fast)**: Pools multi-scale spatial context without distorting aspect ratios, critical for detecting small objects against open-sky expanses.
-- **C2PSA Attention**: Enhances spatial attention maps on high-contrast sky silhouettes.
+It took a little over three hours. An earlier run of 35 epochs ended slightly lower, at 0.888 mAP@50.
+
+## Results
+
+I ran the validation again on the finished model on 10 November:
+
+| Class | Precision | Recall | mAP@50 | mAP@50-95 |
+| --- | --- | --- | --- | --- |
+| All | 0.887 | 0.850 | 0.899 | 0.557 |
+| Aircraft | 0.887 | 0.868 | 0.902 | 0.588 |
+| Bird | 0.867 | 0.789 | 0.864 | 0.428 |
+| Drone | 0.906 | 0.895 | 0.931 | 0.654 |
+
+Precision is how many of its detections are right. Recall is how many of the real objects it finds. The mAP scores combine the two, and mAP@50-95 is stricter about where the box sits.
+
+Drones are the strongest class and birds are the weakest. Birds aren't rare in the data, and they have the most boxes in the validation set, so more pictures of the same kind may not help. One tern, gliding with its wings spread, gets called an aircraft with 83% confidence.
+
+## Why the score is probably too high
+
+The dataset holds several altered copies of some photos. The split into training and validation was made at random, file by file, so copies of the same photo could land on both sides.
+
+I counted how often that happened. Of the 1,778 validation images, 173 share a source photo with a training image. For 9.7% of the test, the model had already seen something very close to the answer.
+
+The file names make this easy to check. Everything before `.rf.` is the original photo:
+
+```text
+00000002_jpg.rf.433b7ff22d8cdaa0b249cf0369166aae.jpg
+```
+
+The fix is to split by photo and keep all its copies together. The repository has a small tool for that:
+
+```bash
+python -m yolotools split --source all-data --out my-dataset \
+  --val-pct 0.2 --group roboflow
+```
+
+On this dataset it gives a split with no shared photos. I haven't trained on it yet, so I don't know how far the score will fall.
+
+There are two more reasons to be careful. The validation images were also used to pick the best version of the model, and I trained each setup only once.
+
+## The radar view
+
+Next to the camera picture, the program can draw a round scope with a dot for each detection. The dot sits where the object is in the frame:
+
+```python
+dx = (obj_cx - frame_w / 2.0) / (frame_w / 2.0)
+dy = (obj_cy - frame_h / 2.0) / (frame_h / 2.0)
+
+radar_x = int(cx + dx * (self.radius - 10))
+radar_y = int(cy + dy * (self.radius - 10))
+```
+
+It looks like a radar, but it is a map of the picture. It doesn't know how far away anything is. I have tested it on still images, and not yet with a live camera.
+
+## What I would do next
+
+I would train again on the clean split first, to get a score I can trust. After that I would go through the bird mistakes one by one, and keep a separate set of test images that nothing else touches.
+
+The code, the training logs and a step-by-step guide to training YOLO on your own pictures are on [GitHub](https://github.com/JeyaVardhan-L/Train-YOLO-with-custom-Dataset).
 
 ---
-
-## 3. Experimental Results & Model Benchmarks
-
-As documented in `docs/experiments.md`, training experiments evaluated model convergence across epochs:
-
-| Run | Architecture | Epochs Completed | Batch Size | Precision | Recall | mAP@50 | mAP@50-95 | Checkpoint |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Run 1** | YOLO11s | 35 | 16 | 0.8728 | 0.8325 | 0.8882 | 0.5496 | `runs/detect/train/` |
-| **Run 2 (Best)** | **YOLO11s** | **57** | **16** | **0.8884** | **0.8442** | **0.9002** | **0.5648** | `weights/best.pt` |
-
-### Key Benchmark Metrics (Run 2 Checkpoint):
-- **Precision**: **88.84%** across all aerial classes.
-- **Recall**: **84.42%**.
-- **mAP@50**: **90.02%** overall mean Average Precision at IoU threshold 0.50.
-- **mAP@50-95**: **56.48%** across IoU thresholds from 0.50 to 0.95.
-
-The model achieved early convergence around epoch 54–57, successfully distinguishing quadcopter rotor geometries from organic bird wing shapes.
-
----
-
-## 4. Live 2D Polar Tactical Radar Interface
-
-Raw bounding boxes on a video feed can be difficult for operators to monitor during rapid multi-target events. In `src/inference/radar.py` and `scripts/radar_detect.py`, the repository provides a live **2D Polar Tactical Radar HUD**:
-
-1. **Centroid Normalization**: For each detection, the bounding box centroid `(x_c, y_c)` is extracted from the camera frame.
-2. **Angular Bearing `theta`**: The horizontal pixel displacement from frame center is mapped across the camera's horizontal field of view (HFOV):
-   ```python
-   # Bearing angle relative to camera optical axis
-   bearing_deg = (x_center - frame_width / 2.0) * (HFOV / frame_width)
-   ```
-3. **Range Estimation**: Estimated optical range is calculated from bounding box scale relative to target class priors.
-4. **Polar Rendering**: Targets are plotted on a rotating green polar PPI (Plan Position Indicator) sweep display:
-   - Green blips represent general aircraft.
-   - Yellow blips represent avian wildlife (suppressing operator alarm).
-   - Red blips highlight confirmed drone targets with range and bearing tags.
-
----
-
-## 5. Summary & Engineering Artifacts
-
-This project demonstrates practical computer vision for perimeter surveillance:
-
-- **15,018 verified annotations** across 8,888 images provided balanced training data for the aerial domain.
-- **YOLO11s checkpoint (`weights/best.pt`)** delivers **90.0% mAP@50** and **88.8% precision**.
-- **Tactical radar interface** transforms bounding box pixel coordinates into spatial situational awareness.
-
-All training scripts, validation configs, dataset documentation, and radar utilities are openly available in the GitHub repository.
 
 [← back to the blog](/blog/)

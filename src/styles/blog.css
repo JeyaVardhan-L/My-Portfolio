@@ -107,7 +107,7 @@ html.paper .prose {
 }
 
 html.paper .prose h2 {
-  margin-top: 0;
+  margin-top: var(--cell);
   font-size: calc(33 * var(--u));
   font-weight: 430;
   line-height: 1.14;
@@ -122,6 +122,11 @@ html.paper .prose h3 {
 
 html.paper .prose h2 + * {
   margin-top: 1.3em;
+}
+
+/* a dash already leaves room above the heading */
+html.paper .prose :is(hr + h2, h2:first-child) {
+  margin-top: 0;
 }
 
 /* a rule in the text becomes the poster's dash */
@@ -234,6 +239,7 @@ html.paper .prose th {
   }
 
   html.paper .prose h2 {
+    margin-top: 50px;
     font-size: 31px;
   }
 

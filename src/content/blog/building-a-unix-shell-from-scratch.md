@@ -1,6 +1,6 @@
 ---
-title: "Building a Unix Shell from Scratch in C: Processes, Pipes, and /proc Observability"
-summary: "An architectural breakdown of implementing a POSIX-compliant Unix shell in C: process lifecycles, file descriptor manipulation with dup2, signal handling, terminal job control with tcsetpgrp, and parsing Linux /proc for kernel observability."
+title: "Writing a Unix shell in C: pipes, job control and /proc"
+summary: "What I learned from writing ForgeShell: how a shell starts programs, joins them with pipes, hands over the keyboard and reads live process data."
 date: 2026-09-20
 tags: ["Systems"]
 hook: "What a shell does with a pipe"
@@ -8,238 +8,148 @@ pictureAlt: "An open window in a wooden house, with clouds and trees outside"
 figure: pipe
 ---
 
-When software engineers interact with operating systems, the terminal shell is frequently taken for granted. We type commands, chain pipelines with vertical bars (`|`), redirect outputs to disk with `>`, and suspend long-running jobs with `Ctrl+Z` without considering the underlying POSIX machinery making it possible.
+ForgeShell is a Unix shell I wrote in C for Linux. I wanted to know how the operating system starts programs, joins them together and stops them, and a shell has to do all of that.
 
-When building **ForgeShell**—a Unix shell written in C99 for Linux—the objective was not to clone Bash, but to build an educational, transparent, and robust implementation demonstrating how real operating systems execute processes, arbitrate terminal access, deliver signals, and monitor system resources.
+It runs pipelines, redirections and background jobs. It also has three commands that read live process data straight from `/proc`. This post goes through the parts that do most of the work.
 
-Here is an architectural breakdown of each subsystem as implemented in the codebase.
+## Starting a program
 
----
-
-## 1. Process Lifecycle: Beyond the Trivial fork/exec
-
-At its core, a shell's primary duty is process orchestration. The baseline pattern for running a program in Unix is:
+Unix starts a program in two steps. `fork` makes a copy of the shell, and `execvp` replaces that copy with the program you asked for. The shell waits for it to finish.
 
 ```c
 pid_t pid = fork();
 if (pid == 0) {
-    // Child process: execute the binary
-    execvp(args[0], args);
-    perror("execvp");
-    exit(EXIT_FAILURE);
-} else if (pid > 0) {
-    // Parent process: wait for child termination or suspension
-    int status;
-    waitpid(pid, &status, WUNTRACED);
-} else {
-    perror("fork");
+    execvp(argv[0], argv);   /* only returns if it failed */
+    _exit(127);
 }
+
+int status;
+waitpid(pid, &status, WUNTRACED);
 ```
 
-However, a robust shell cannot treat `fork()` and `waitpid()` as isolated calls. Several operational requirements must be handled:
+The real version does a little more on each side of this. First it checks whether the command is built in. `cd` has to run inside the shell, because a child process that changes directory only changes its own.
 
-1. **Path Resolution & Builtin Dispatch**: Before invoking `execvp()`, the shell must check whether the command matches internal builtins (`cd`, `pwd`, `exit`, `export`, `unset`, `jobs`, `fg`, `bg`, `help`, `inspect`, `monitor`, `ps`). If not, it delegates execution to the filesystem.
-2. **Signal Dispositions**: Before `execvp()` replaces the process image, child processes must restore default signal dispositions (`SIG_DFL`) for signals that the parent shell ignores or handles.
-3. **Zombies and Unreaped Children**: Background processes (`command &`) complete asynchronously. If the parent does not explicitly reap them, they remain as zombie entries in the kernel's process table until the shell terminates.
+Then, before `execvp`, the child puts its signals back to normal. The shell ignores Ctrl+C and Ctrl+Z so that they don't stop the shell itself, and a program started from it would inherit that and ignore them too.
 
----
+Exit codes follow Bash: 127 when a command isn't found, 126 when it can't run, and 128 plus the signal number when a signal kills it.
 
-## 2. Multi-Stage Pipeline Plumbing with dup2
+## Joining programs with pipes
 
-The modular power of Unix stems from pipelines: connecting the standard output of one process directly to the standard input of another.
-
-Consider a multi-stage command:
+Take a line like this one:
 
 ```bash
 cat /proc/cpuinfo | grep "model name" | sort -u
 ```
 
-To execute an `N`-stage pipeline, the shell creates `N - 1` pipes. Each pipe is created via `pipe(pipefd)`, returning an array of two file descriptors: `pipefd[0]` for reading and `pipefd[1]` for writing.
-
-The parent shell iterates through each command in the chain, configuring standard file descriptors before executing:
+That is three programs and two pipes. A pipe is a pair of file descriptors, one to write into and one to read from. ForgeShell makes the pipes one at a time as it moves along the line, and carries the read end of the last one forward. Here is the loop, with the error checks and job control taken out:
 
 ```c
-int pipefds[2 * (num_cmds - 1)];
+int prev_pipe_read = -1;
 
-// Allocate all pipe file descriptors
-for (int i = 0; i < num_cmds - 1; i++) {
-    if (pipe(pipefds + i * 2) < 0) {
-        perror("pipe");
-        return -1;
-    }
-}
+for (int i = 0; i < num_cmds; i++, cmd = cmd->next) {
+    int pipefds[2] = {-1, -1};
+    if (i < num_cmds - 1) pipe(pipefds);
 
-for (int i = 0; i < num_cmds; i++) {
     pid_t pid = fork();
     if (pid == 0) {
-        // If not the first command, redirect stdin from previous pipe's read end
-        if (i != 0) {
-            dup2(pipefds[(i - 1) * 2], STDIN_FILENO);
+        if (prev_pipe_read != -1) {      /* read from the last stage */
+            dup2(prev_pipe_read, STDIN_FILENO);
+            close(prev_pipe_read);
         }
-
-        // If not the last command, redirect stdout to current pipe's write end
-        if (i != num_cmds - 1) {
-            dup2(pipefds[i * 2 + 1], STDOUT_FILENO);
+        if (i < num_cmds - 1) {          /* write to the next one */
+            close(pipefds[0]);
+            dup2(pipefds[1], STDOUT_FILENO);
+            close(pipefds[1]);
         }
-
-        // CRITICAL: Close all pipe descriptors in child
-        for (int j = 0; j < 2 * (num_cmds - 1); j++) {
-            close(pipefds[j]);
-        }
-
-        execvp(cmd_args[i][0], cmd_args[i]);
-        exit(EXIT_FAILURE);
+        execvp(cmd->argv[0], cmd->argv);
+        _exit(127);
     }
-}
 
-// CRITICAL: Close all pipe descriptors in parent shell
-for (int i = 0; i < 2 * (num_cmds - 1); i++) {
-    close(pipefds[i]);
+    /* the shell closes its own copies */
+    if (prev_pipe_read != -1) close(prev_pipe_read);
+    if (i < num_cmds - 1) {
+        close(pipefds[1]);
+        prev_pipe_read = pipefds[0];
+    }
 }
 ```
 
-> **Why Closing File Descriptors is Non-Negotiable**: If the parent shell or child fails to close `pipefds[1]` (the write end), the reading process at `pipefds[0]` will never receive an `EOF` (End of File) marker. The downstream utility (such as `grep` or `sort`) will hang indefinitely waiting for more input, resulting in a deadlocked pipeline.
+A lot of that code is closing things, and it has to be there. A program reading from a pipe sees the end of its input only when every copy of the write end is closed. `fork` copies descriptors, so the shell holds a copy too. If it keeps that copy open, `sort` waits forever for input that will never come.
 
----
+One of the tests counts open descriptors through `/proc/self/fd`, so a leak shows up there before it hangs a pipeline.
 
-## 3. Terminal Job Control and Process Groups
+## Handing over the keyboard
 
-When a user presses `Ctrl+C` (`SIGINT`) or `Ctrl+Z` (`SIGTSTP`), the signal must affect **only the foreground process group**, not the shell itself or background tasks.
+Ctrl+C should stop the program and leave the shell running. The terminal sends that signal to one process group, whichever is in the foreground, so ForgeShell puts each pipeline in a group of its own. The first process gives the group its number and the others join it with `setpgid`.
 
-To manage this under POSIX:
-
-1. **Process Groups**: Every pipeline is assigned its own Process Group ID (PGID). The first child in the pipeline calls `setpgid(0, 0)` to become the process group leader. All subsequent children in that pipeline join this group using `setpgid(child_pid, pgid)`.
-2. **Terminal Arbitration with `tcsetpgrp()`**: The parent shell yields control of the terminal to the foreground group:
-   ```c
-   tcsetpgrp(STDIN_FILENO, pgid);
-   ```
-3. **Reclaiming Terminal Control**: Once the foreground group terminates or suspends (via `SIGTSTP`), the shell uses `tcsetpgrp(STDIN_FILENO, shell_pgid)` to reclaim terminal ownership and redisplay its prompt.
+The shell then lends the terminal to that group, waits, and takes it back:
 
 ```c
-void put_job_in_foreground(job_t *job, int cont) {
-    // Assign terminal control to the job's process group
-    tcsetpgrp(shell_terminal, job->pgid);
+int put_job_in_foreground(Job *job, bool cont) {
+    tcsetpgrp(g_shell.shell_terminal, job->pgid);
 
-    if (cont) {
-        // Send SIGCONT if the job was previously suspended
-        if (kill(-job->pgid, SIGCONT) < 0) {
-            perror("kill (SIGCONT)");
-        }
-    }
+    if (cont)                       /* resuming a stopped job with fg */
+        kill(-job->pgid, SIGCONT);
 
-    // Wait for the job to report status changes
-    int status;
-    pid_t pid = waitpid(-job->pgid, &status, WUNTRACED);
-    
-    // Update internal job state table
-    update_job_status(job, pid, status);
+    int status = wait_for_job(job);
 
-    // Reclaim terminal control for the shell
-    tcsetpgrp(shell_terminal, shell_pgid);
+    tcsetpgrp(g_shell.shell_terminal, g_shell.shell_pgid);
+    return status;
 }
 ```
 
----
+The minus sign in `kill(-job->pgid, ...)` means the whole group, so every stage of the pipeline wakes up.
 
-## 4. Signal Handling Without Concurrency Bugs
+Both the shell and the child call `setpgid`. It looks like a mistake, but after a `fork` either one may run first, and the group has to exist before the terminal is handed to it.
 
-Signal handlers execute asynchronously and can interrupt code execution at any arbitrary instruction. Calling functions like `printf()`, `malloc()`, or `free()` inside a signal handler is unsafe because they are **not async-signal-safe**—doing so risks re-entrancy deadlocks or heap corruption.
+## Keeping the signal handler small
 
-In ForgeShell, the `SIGCHLD` handler uses an async-signal-safe loop with `waitpid()`:
+When a background job ends, the kernel sends the shell a `SIGCHLD`. It can arrive at any moment, even halfway through a `malloc`. If the handler then calls `malloc` or `printf` itself, it can lock up or corrupt memory. So the handler in ForgeShell sets a flag and returns:
 
 ```c
-static void sigchld_handler(int sig) {
+static void handle_sigchld(int sig) {
     (void)sig;
-    int saved_errno = errno;
-    int status;
-    pid_t pid;
-
-    // Reap all terminated or stopped children without blocking
-    while ((pid = waitpid(-1, &status, WNOHANG | WUNTRACED | WCONTINUED)) > 0) {
-        mark_process_status(pid, status);
-    }
-
-    errno = saved_errno;
+    g_sigchld_flag = 1;
 }
 ```
 
-By specifying `WNOHANG`, the handler never blocks. By preserving and restoring `errno`, interrupted system calls do not experience corrupted error states.
+Collecting finished processes with `waitpid` happens in the main loop, just before each prompt. The price is that you only hear about a finished job the next time you press Enter. (Nothing reads the flag at the moment, because the shell checks before every prompt anyway.)
 
----
+## Reading /proc
 
-## 5. Linux /proc Inspection: Kernel Observability
+Linux shows every running process as a folder of small text files. `inspect` prints a report on one process, `monitor` samples its CPU and memory until you stop it, and `ps` lists everything.
 
-Beyond standard command execution, ForgeShell implements native built-in commands (`inspect <pid>`, `monitor <pid>`, and `ps`) that inspect process state directly via the Linux `/proc` virtual pseudo-filesystem.
+The awkward file is `/proc/<pid>/stat`. It is one line of values separated by spaces, and the second value is the program's name in brackets. The name can have spaces and brackets of its own:
 
-The Linux kernel maintains detailed process state in `/proc/[pid]/stat` and `/proc/[pid]/status`. A subtle parser requirement in Linux systems programming is that the process executable name (`comm`) in `/proc/[pid]/stat` can contain spaces and parentheses:
-
-```
+```text
 41829 (my process (test)) S 41800 41829 ...
 ```
 
-To parse this reliably without buffer corruption, ForgeShell locates the bounds between the first `(` and the last `)`:
+Splitting that on spaces gives the wrong answer. ForgeShell finds the first `(` and the last `)`, takes the name from between them, and parses only what comes after:
 
 ```c
-bool proc_get_info(pid_t pid, ProcInfo *info) {
-    char path[PATH_MAX];
-    snprintf(path, sizeof(path), "/proc/%d/stat", (int)pid);
-    FILE *fp = fopen(path, "r");
-    if (!fp) return false;
-
-    char stat_buf[2048];
-    if (!fgets(stat_buf, sizeof(stat_buf), fp)) {
-        fclose(fp);
-        return false;
-    }
-    fclose(fp);
-
-    // Locate comm between first '(' and last ')'
-    char *open_paren = strchr(stat_buf, '(');
-    char *close_paren = strrchr(stat_buf, ')');
-    if (!open_paren || !close_paren || close_paren < open_paren) {
-        return false;
-    }
-
-    size_t comm_len = close_paren - open_paren - 1;
-    strncpy(info->comm, open_paren + 1, comm_len);
-    info->comm[comm_len] = '\0';
-
-    // Parse status fields immediately following ')'
-    char state;
-    int ppid, pgrp, session;
-    unsigned long utime, stime;
-    long num_threads;
-    unsigned long long starttime;
-
-    sscanf(close_paren + 2,
-           "%c %d %d %d %*d %*d %*u %*u %*u %*u %*u %lu %lu %*d %*d %*d %*d %ld %*d %llu",
-           &state, &ppid, &pgrp, &session,
-           &utime, &stime, &num_threads, &starttime);
-
-    info->state = state;
-    info->ppid = (pid_t)ppid;
-    info->pgrp = (pid_t)pgrp;
-    info->utime_ticks = utime;
-    info->stime_ticks = stime;
-    info->num_threads = num_threads;
-
-    return true;
-}
+char *open_paren  = strchr(stat_buf, '(');
+char *close_paren = strrchr(stat_buf, ')');
 ```
 
-This direct inspection allows the user to query process group leaders, kernel thread counts, CPU user/system ticks, and scheduling states without spawning external subshells.
+`monitor` gets the CPU percentage by reading the process's CPU time twice and dividing the difference by the time that passed.
+
+## Bugs I found later
+
+In November, after this post first went up, I recorded a demo and wrote a guide to the code. That meant running the shell in ways the tests didn't, and six bugs turned up. These are three of them:
+
+- `sleep 1 | false` reported success. The exit status came from whichever process finished last, when it should come from the last command on the line.
+- `ls | > out.txt` crashed, because the last stage had a redirect and no command to run.
+- Started directly by a terminal, the shell printed an error. It was trying to create a process group that it already led.
+
+All six are fixed, and the ones that can be tested without a terminal now have tests.
+
+## What it doesn't do
+
+There is no `;` or `&&`, no variables, no wildcards and no history. The 26 automated checks run without a terminal, so Ctrl+Z and the hand-over of the keyboard are only tested by hand.
+
+The code is on [GitHub](https://github.com/JeyaVardhan-L/ForgeShell), and there is a [guide](https://jeyavardhan-l.github.io/ForgeShell/) that explains it piece by piece with interactive figures.
 
 ---
-
-## Summary & Architectural Lessons
-
-Building ForgeShell provided clear architectural lessons:
-
-1. **Pipes require strict lifecycle discipline**: Every unused write file descriptor must be closed across all forks, or readers will never terminate.
-2. **Terminal arbitration is explicit**: A program does not own keyboard input by default; it must be designated as the foreground process group via `tcsetpgrp()`.
-3. **Async signal safety is mandatory**: Signal handlers must avoid non-reentrant runtime functions.
-4. **`/proc` parsing requires boundary awareness**: Edge cases like spaces within process names (`comm`) must be parsed by finding matching parentheses.
-
-All source code, Makefiles, and test suites for ForgeShell are openly available on GitHub.
 
 [← back to the blog](/blog/)
