@@ -10,25 +10,14 @@ const links = [
   { href: '/blog/', label: 'Blog' },
   { href: '/gallery/', label: 'Gallery' },
 ];
-// the home page wears the hand-drawn mark, every other page the name
-const home = path === '/';
 ---
 
-<header class:list={['hd', { 'hd--home': home }]}>
+<header class="hd">
   <div class="wrap hd-bar">
-    <a class="hd-brand" href={url('/')} aria-label={home ? SITE.name : undefined}>
-      {
-        home ? (
-          <svg class="hd-mark" viewBox="0 0 100 84" aria-hidden="true">
-            {MARK.map((d) => <path d={d} />)}
-          </svg>
-        ) : (
-          <>
-            <i aria-hidden="true" />
-            <span>{SITE.name}</span>
-          </>
-        )
-      }
+    <a class="hd-brand" href={url('/')} aria-label={`${SITE.name}, home`}>
+      <svg class="hd-mark" viewBox="0 0 100 84" aria-hidden="true">
+        {MARK.map((d) => <path d={d} />)}
+      </svg>
     </a>
     <nav class="hd-nav" aria-label="Primary">
       {
@@ -57,7 +46,7 @@ const home = path === '/';
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 12px 32px;
-    padding-block: 18px;
+    padding-block: 10px;
     border-bottom: 1px solid var(--rule);
     font: 400 11px/1 var(--mono);
     letter-spacing: 0.03em;
@@ -65,24 +54,11 @@ const home = path === '/';
   }
 
   .hd-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--ink);
-  }
-
-  .hd-brand i {
-    width: 11px;
-    height: 11px;
-    background: var(--blue);
-  }
-
-  .hd--home .hd-bar {
-    padding-block: 10px;
+    display: block;
   }
 
   .hd-mark {
+    display: block;
     width: 54px;
     height: 45px;
     fill: none;

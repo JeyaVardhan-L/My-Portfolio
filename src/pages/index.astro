@@ -5,6 +5,7 @@ import Art from '../components/Art.astro';
 import Feature from '../components/Feature.astro';
 import ProjectCards from '../components/ProjectCards.astro';
 import Btn from '../components/Btn.astro';
+import Me from '../components/Me.astro';
 import { Content as AboutText } from '../content/about.md';
 import heroArt from '../assets/art/hero.jpg';
 import { SITE } from '../site';
@@ -34,13 +35,21 @@ const reach = [
       <p class="hero-where">{SITE.location}<br />{SITE.coords}</p>
     </div>
 
-    <h1 class="name rise" style="--i: 1">{SITE.name}</h1>
-    <div class="wrap about rise" style="--i: 2" id="about">
-      <h2 class="label">About me</h2>
-      <AboutText />
-      <ul class="reach">
-        {reach.map((r) => <li><a href={r.href}>{r.label}</a></li>)}
-      </ul>
+    <!-- name and "about me" on the left, the drawing on the right -->
+    <div class="wrap intro" id="about">
+      <div class="words">
+        <h1 class="name rise" style="--i: 1">{SITE.name}</h1>
+        <div class="about rise" style="--i: 2">
+          <h2 class="label">About me</h2>
+          <AboutText />
+          <ul class="reach">
+            {reach.map((r) => <li><a href={r.href}>{r.label}</a></li>)}
+          </ul>
+        </div>
+      </div>
+      <div class="avatar rise" style="--i: 3">
+        <Me />
+      </div>
     </div>
 
     <Art src={heroArt} variant="hero" eager />
@@ -115,24 +124,33 @@ const reach = [
     text-align: right;
   }
 
-  .name {
+  .intro {
     position: relative;
     z-index: 2;
-    margin-top: clamp(20px, 6vh, 88px);
-    text-align: center;
+    display: grid;
+    grid-template-columns: minmax(0, 40rem) auto;
+    justify-content: space-between;
+    align-items: start;
+    gap: 32px clamp(32px, 6vw, 96px);
+    max-width: 1100px;
+    margin-top: clamp(32px, 9vh, 120px);
+    scroll-margin-top: 24px;
+  }
+
+  /* the name is sized to the column it sits in, so it stays on one line */
+  .words {
+    container-type: inline-size;
+  }
+
+  .name {
     white-space: nowrap;
-    font: 400 clamp(52px, 12.5vw, 240px) / 0.9 var(--serif);
+    font: 400 min(150px, 22cqw) / 0.9 var(--serif);
     letter-spacing: -0.015em;
     color: var(--blue);
   }
 
   .about {
-    position: relative;
-    z-index: 2;
-    max-width: 640px;
-    margin-top: 20px;
-    text-align: center;
-    scroll-margin-top: 24px;
+    margin-top: clamp(24px, 4vh, 40px);
   }
 
   .about h2 {
@@ -140,8 +158,8 @@ const reach = [
   }
 
   .about :global(p) {
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: clamp(16px, 1.4vw, 20px);
+    line-height: 1.6;
     color: var(--ink-2);
     text-wrap: pretty;
   }
@@ -149,7 +167,6 @@ const reach = [
   .reach {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 4px 24px;
     margin: 14px 0 0;
     padding: 0;
@@ -174,7 +191,7 @@ const reach = [
   .hero :global(.art--hero) {
     flex: 1;
     min-height: 280px;
-    margin-top: calc(-0.03 * 100vw);
+    margin-top: calc(-1 * clamp(190px, 30vh, 320px));
   }
 
   /* Tall on purpose: the calm sky is room for the name, a tagline and
@@ -473,12 +490,17 @@ const reach = [
       text-align: left;
     }
 
-    .about {
-      text-align: left;
+    .intro {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 24px;
     }
 
-    .reach {
-      justify-content: flex-start;
+    .avatar {
+      justify-self: center;
+    }
+
+    .intro :global(.me) {
+      height: 360px;
     }
 
     .hero-foot {

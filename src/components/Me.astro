@@ -1,0 +1,130 @@
+---
+// Jeya's drawing beside "About me": a still picture, with a short clip over it
+// that plays once when it comes into view and again when pointed at or tapped.
+// The clip holds the colour (left half) and its matte (right half) in one
+// video; a small shader joins them, so the figure sits on either page colour.
+import { Image } from 'astro:assets';
+import still from '../assets/me/me.webp';
+import clip from '../assets/me/me.mp4?url';
+import { SITE } from '../site';
+---
+
+<figure class="me" data-me={clip}>
+  <Image src={still} alt={`A drawing of ${SITE.name} holding a cup of coffee`} widths={[210, 420]} sizes="190px" loading="eager" />
+  <canvas width="420" height="1232" aria-hidden="true"></canvas>
+</figure>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-me]');
+  const canvas = box?.querySelector('canvas');
+  const gl = canvas?.getContext('webgl');
+
+  // without WebGL the still picture simply stays
+  if (box && gl) {
+    const root = document.documentElement;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'none';
+    video.src = box.dataset.me!;
+
+    const program = gl.createProgram()!;
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}'],
+      [
+        gl.FRAGMENT_SHADER,
+        'precision mediump float;uniform sampler2D t;varying vec2 v;void main(){float a=smoothstep(.04,.96,texture2D(t,vec2(.5+v.x*.5,v.y)).r);gl_FragColor=vec4(texture2D(t,vec2(v.x*.5,v.y)).rgb*a,a);}',
+      ],
+    ] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(program, 'p');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [key, value] of [
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+    ]) {
+      gl.texParameteri(gl.TEXTURE_2D, key, value);
+    }
+
+    let raf = 0;
+    const draw = () => {
+      if (video.readyState >= 2) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        box.classList.add('me--live');
+      }
+      raf = video.paused || video.ended ? 0 : requestAnimationFrame(draw);
+    };
+    const play = () => {
+      if (!video.paused && !video.ended) return;
+      if (video.ended) video.currentTime = 0;
+      video.play().then(
+        () => {
+          if (!raf) draw();
+        },
+        () => {},
+      );
+    };
+
+    box.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && !calm && play());
+    box.addEventListener('click', play);
+
+    const watch = () => {
+      let played = false;
+      new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) video.pause();
+          else if (!calm && (!played || (video.currentTime > 0 && !video.ended))) {
+            played = true;
+            play();
+          }
+        },
+        { threshold: 0.5 },
+      ).observe(box);
+    };
+    // behind the opening poster nothing is seen yet: wait for Enter
+    if (root.classList.contains('opening') && !root.classList.contains('opening-go')) {
+      document.addEventListener('opening-go', () => setTimeout(watch, 900), { once: true });
+    } else watch();
+  }
+</script>
+
+<style>
+  .me {
+    position: relative;
+    flex: none;
+    height: clamp(340px, 27vw, 390px);
+    aspect-ratio: 420 / 1232;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .me :global(img),
+  .me canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .me canvas,
+  .me--live :global(img) {
+    visibility: hidden;
+  }
+
+  .me--live canvas {
+    visibility: visible;
+  }
+</style>

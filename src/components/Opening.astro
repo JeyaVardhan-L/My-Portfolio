@@ -145,6 +145,7 @@ const letters = [
       root.classList.remove('opening-lock');
       // the page starts its own entrance as the poster lifts
       root.classList.add('opening-go');
+      document.dispatchEvent(new Event('opening-go'));
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
       // the red sheet is the last thing to move
       screen.querySelector('.op-red').addEventListener('animationend', done);

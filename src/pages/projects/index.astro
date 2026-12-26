@@ -2,13 +2,12 @@
 import Blog from '../../layouts/Blog.astro';
 import BlogList from '../../components/BlogList.astro';
 import Poster from '../../components/Poster.astro';
+import picture from '../../assets/projects/home.jpg';
 import { coloursOf } from '../../lib/blog';
-import { coverPathOf, getProjects, monthYear, sideLabel, url, year } from '../../lib/site';
+import { getProjects, monthYear, sideLabel, url, year } from '../../lib/site';
 import { SITE } from '../../site';
 
 const projects = await getProjects();
-// the poster shows whichever project is first
-const lead = projects.find((p) => p.data.cover)!;
 const open = projects.filter((p) => p.data.status === 'in progress').length;
 const rows = projects.map((p) => ({
   href: url(`/projects/${p.id}/`),
@@ -28,10 +27,10 @@ const rows = projects.map((p) => ({
     <Poster
       series="Projects"
       year={year(new Date(Math.max(...projects.map((p) => p.data.date.valueOf()))))}
-      picture={lead.data.cover!}
-      alt={`${lead.data.title}, cover image`}
+      picture={picture}
+      alt="A fighter jet flying low over grassland under an orange sunset sky"
       whole
-      colours={await coloursOf(coverPathOf(lead.id)!)}
+      colours={await coloursOf('/src/assets/projects/home.jpg')}
       headline="things I build"
       main
       figures={[

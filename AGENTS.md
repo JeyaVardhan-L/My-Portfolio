@@ -27,15 +27,18 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Blog home page picture | `src/assets/blog/desk.jpg` |
 | Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
 | "About me" at the top of the home page | `src/content/about.md` |
+| The drawing of Jeya beside it | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right) |
+| Projects page picture | `src/assets/projects/home.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
 | Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
-| The hand-drawn "JE / YA" mark (opening screen, home header) | `src/lib/mark.mjs` |
+| The hand-drawn "JE / YA" mark (opening screen; the home button on every page) | `src/lib/mark.mjs` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
 | Gallery photos (the sphere on `/gallery/`) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
+| The link preview (the card shown when the address is shared) | `public/og.png`, 1200×630 |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
 | Colours and fonts | `src/styles/global.css` |
 | Templates to copy | `templates/project/`, `templates/blog-post.md` |
@@ -187,6 +190,12 @@ real ones. Commit as `Add inspiration`.
 - Drawings and the sphere move when the reader moves (pointer, scroll, first
   view), not in a loop. Clips play only on screen and have a pause button.
   With reduced motion on, nothing moves by itself.
+- At the top of the home page the name and "about me" are on the left and the
+  drawing is on the right; on phones they stack in that order. This follows a
+  sketch Jeya made.
+- The drawing beside "About me" plays its 5 second clip once when it comes
+  into view, and again on hover or tap. It never loops, and it is not used on
+  the opening screen or the link preview.
 - Buttons are the white label cell with the cobalt `/` square (`Btn.astro`).
 
 ## Don't
