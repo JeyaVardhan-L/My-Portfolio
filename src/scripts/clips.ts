@@ -24,11 +24,18 @@ document.querySelectorAll<HTMLElement>('[data-clip]').forEach((box) => {
   video.addEventListener('pause', label);
   label();
 
-  new IntersectionObserver(
-    ([e]) => {
-      visible = e.isIntersecting;
-      apply();
-    },
-    { threshold: 0.35 },
-  ).observe(box);
+  const watch = () =>
+    new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        apply();
+      },
+      { threshold: 0.35 },
+    ).observe(box);
+
+  // behind the opening poster nothing is seen yet, so nothing is fetched
+  const root = document.documentElement;
+  if (root.classList.contains('opening') && !root.classList.contains('opening-go')) {
+    document.addEventListener('opening-go', watch, { once: true });
+  } else watch();
 });

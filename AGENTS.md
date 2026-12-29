@@ -42,8 +42,9 @@ changes: edit Markdown, images and `src/site.ts` only.
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | The link preview (the card shown when the address is shared) | `public/og.png`, 1200×630 |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
-| The moving footers | `src/assets/footer/blog.*` (cat and duck, on blog pages) and `projects.*` (water wheel, on project pages): a silent `.mp4` painted on white paper, its first frame as `.jpg`, and its sound as `.m4a`. Drawn by `src/scripts/scene.ts` |
+| The moving footers | `src/assets/footer/blog.*` (cat and duck, on blog pages) and `projects.*` (water wheel, on project pages): a silent `.mp4` painted on white paper, its first frame as `.jpg`, its sound as `.m4a`, and 960×540 `-small.mp4` and `-small.jpg` copies for phones (remake them when the big ones change). Drawn by `src/scripts/scene.ts` |
 | The Sound switch in the header | `src/scripts/sound.ts` |
+| Links that leave the site open in a new tab | `src/scripts/links.ts` |
 | The wave crests at the top of the other pages' footer | `src/assets/art/crest.svg` |
 | Colours and fonts | `src/styles/global.css` |
 | Templates to copy | `templates/project/`, `templates/blog-post.md` |
@@ -230,7 +231,7 @@ real ones. Commit as `Add inspiration`.
   with no box or band behind them, in light text in either theme. Every footer's
   top edge is uneven and made of its own picture, never a straight fade.
   Elsewhere that picture is the engraving printed as a night sea, with curling
-  crests that drift as the reader scrolls. On blog and project pages it is a
+  crests that drift as the reader scrolls (they hold still on touch screens). On blog and project pages it is a
   video Jeya made: the white paper is cut away as it plays, so the leaves are
   the edge and the page shows between them. The leaves are shaded under the
   words, and the middle is left to the cat, the duck or the wheel.
@@ -238,8 +239,18 @@ real ones. Commit as `Add inspiration`.
   water wheel on project pages and rain everywhere else, and is remembered.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
-  links that leave the site. The header underlines the current page with the
-  same pen line. No "/" marks: Jeya asked for them to go.
+  links that leave the site. The header draws a box round the current page,
+  and round a name under the pointer, with the same pen. No "/" marks: Jeya asked for them to go.
+
+## Keep it light on phones
+
+- While the opening poster builds, the page behind it is not laid out
+  (`op-laid` in `Opening.astro`). Scripts there must not measure it
+  before Enter.
+- Videos and WebGL start late: the footer when it is near, the drawing after
+  the page has loaded, home clips after the opening poster has gone.
+- Don't animate masks or use fixed backgrounds on touch screens; both repaint
+  on every scroll.
 
 ## Don't
 

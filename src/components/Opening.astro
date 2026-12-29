@@ -125,6 +125,23 @@ const letters = [
       screen.remove();
       root.classList.remove('opening');
     };
+    // The page behind is laid out only once the poster has built itself (its
+    // mark is written last), one section at a time so a tap is never kept
+    // waiting long. Pressing Enter shows whatever is left at once.
+    var started = false;
+    var ready = function () {
+      if (started) return;
+      started = true;
+      var parts = [].slice.call(document.querySelectorAll('body > header, main > *, body > footer'));
+      (function next() {
+        var part = parts.shift();
+        if (!part) return;
+        part.classList.add('op-laid');
+        setTimeout(next, 60);
+      })();
+    };
+    screen.querySelector('.op-sign path:last-child').addEventListener('animationend', ready);
+    setTimeout(ready, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3500);
     // no scrolling and no tabbing into the page behind the poster
     root.classList.add('opening-lock');
     document.addEventListener('DOMContentLoaded', function () {
@@ -169,6 +186,16 @@ const letters = [
 
   :global(html.opening) .op {
     display: block;
+  }
+
+  /* laying out the page and the poster together left a phone blank for seconds */
+  :global(html.opening:not(.opening-go) :is(body > header, main > *, body > footer):not(.op-laid)) {
+    content-visibility: hidden;
+  }
+
+  /* the poster covers the page, so there is nothing to paint under it */
+  :global(html.opening:not(.opening-go) body > :is(header, main, footer)) {
+    opacity: 0;
   }
 
   :global(html.opening-lock) {

@@ -10,6 +10,16 @@ const links = [
   { href: '/blog/', label: 'Blog' },
   { href: '/gallery/', label: 'Gallery' },
 ];
+
+// A box round a name, a little crooked, running past where it started. It is
+// sized from the name (IBM Plex Mono, 11px), so the pen keeps its weight.
+const box = (label: string) => {
+  const w = Math.round(label.length * 6.93) + 18;
+  return {
+    view: `0 0 ${w} 27`,
+    d: `M3 5.5C${w * 0.3} 3.2 ${w * 0.68} 2.2 ${w - 2.5} 3.4C${w - 3.6} 10 ${w - 2.2} 18 ${w - 3} 24C${w * 0.7} 25.8 ${w * 0.32} 26.2 3.2 24.4C4.2 18 1.8 9 4.6 1.4`,
+  };
+};
 ---
 
 <header class="hd">
@@ -24,6 +34,9 @@ const links = [
         links.map((l) => (
           <a href={url(l.href)} aria-current={path.startsWith(l.href) ? 'page' : undefined}>
             {l.label}
+            <svg class="hd-box" viewBox={box(l.label).view} preserveAspectRatio="none" aria-hidden="true">
+              <path d={box(l.label).d} pathLength="1" />
+            </svg>
           </a>
         ))
       }
@@ -73,10 +86,11 @@ const links = [
   .hd-nav {
     display: flex;
     justify-content: flex-end;
-    gap: clamp(16px, 2.6vw, 32px);
+    gap: clamp(22px, 2.6vw, 32px);
   }
 
   .hd-nav a {
+    position: relative;
     text-decoration: none;
     color: var(--muted);
   }
@@ -86,21 +100,60 @@ const links = [
     color: var(--ink);
   }
 
-  /* the page you are on is underlined by hand */
-  .hd-nav a[aria-current='page'] {
-    position: relative;
+  /* a box drawn by hand: round the page you are on, and round a name as you
+     point at it */
+  .hd-box {
+    position: absolute;
+    top: -8px;
+    left: -9px;
+    width: calc(100% + 18px);
+    max-width: none;
+    height: 27px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
   }
 
-  .hd-nav a[aria-current='page']::after {
-    content: '';
-    position: absolute;
-    left: -3px;
-    right: -3px;
-    top: calc(100% + 3px);
-    height: 6px;
-    background: var(--blue);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1.5 4.3C12 2.7 25 2.3 36 2.9C45 3.4 52 3.2 58.5 1.6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1.5 4.3C12 2.7 25 2.3 36 2.9C45 3.4 52 3.2 58.5 1.6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  .hd-box path {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 0.4s var(--ease),
+      opacity 0s 0.4s;
+  }
+
+  .hd-nav a:hover path,
+  .hd-nav a:focus-visible path,
+  .hd-nav a[aria-current='page'] path {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition: stroke-dashoffset 0.55s var(--ease);
+  }
+
+  .hd-nav a[aria-current='page'] path {
+    animation: hd-draw 0.7s var(--ease) 0.15s both;
+  }
+
+  @keyframes hd-draw {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hd-nav a .hd-box path {
+      transition: none;
+      animation: none;
+    }
   }
 
   /* filled while it is on, like the chosen side of the light switch */

@@ -14,6 +14,11 @@ import blog from '../assets/footer/blog.mp4?url';
 import blogStill from '../assets/footer/blog.jpg';
 import projects from '../assets/footer/projects.mp4?url';
 import projectsStill from '../assets/footer/projects.jpg';
+// smaller copies, for screens that draw the picture under 960 px wide
+import blogSmall from '../assets/footer/blog-small.mp4?url';
+import blogStillSmall from '../assets/footer/blog-small.jpg';
+import projectsSmall from '../assets/footer/projects-small.mp4?url';
+import projectsStillSmall from '../assets/footer/projects-small.jpg';
 
 interface Props {
   /** the engraving; otherwise the moving picture of the page's kind */
@@ -25,8 +30,8 @@ const { art = true } = Astro.props;
 // shares of the picture's height, from its top: the white paper ends at `cut`,
 // the leaves down to `to` can repeat, and `shade` darkens them under the words
 const scene = Astro.url.pathname.includes('/projects')
-  ? { src: projects, still: projectsStill.src, cut: 0.27, to: 0.39, shade: 0.52 }
-  : { src: blog, still: blogStill.src, cut: 0.35, to: 0.51, shade: 0.6 };
+  ? { src: projects, srcSmall: projectsSmall, still: projectsStill.src, stillSmall: projectsStillSmall.src, cut: 0.27, to: 0.39, shade: 0.52 }
+  : { src: blog, srcSmall: blogSmall, still: blogStill.src, stillSmall: blogStillSmall.src, cut: 0.35, to: 0.51, shade: 0.6 };
 
 const mail = SITE.email ? `mailto:${SITE.email}` : '';
 const tel = SITE.phone ? `tel:${SITE.phone.replace(/[^\d+]/g, '')}` : '';
@@ -60,6 +65,8 @@ const pages = [
         data-scene
         data-src={scene.src}
         data-still={scene.still}
+        data-src-small={scene.srcSmall}
+        data-still-small={scene.stillSmall}
         data-cut={scene.cut}
         data-to={scene.to}
         data-shade={scene.shade}
@@ -179,9 +186,10 @@ const pages = [
     mask-position: 470px 0, 0 100%;
   }
 
-  /* the sea moves as the reader scrolls it into view */
+  /* the sea moves as the reader scrolls it into view. Not on touch screens:
+     moving a mask repaints the whole footer on every frame of a scroll */
   @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
       .ft--art :global(.art--footer) {
         animation: swell linear both;
         animation-timeline: view();

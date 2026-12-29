@@ -96,115 +96,133 @@ void main() {
 
 document.querySelectorAll<HTMLElement>('[data-scene]').forEach((box) => {
   const canvas = box.querySelector('canvas');
-  const gl = canvas?.getContext('webgl', { antialias: false });
-  if (!canvas || !gl) return;
+  if (!canvas) return;
+  // a phone draws the picture 900 px wide, so the smaller file looks the same
+  const small = matchMedia('(max-width: 820px)').matches;
 
-  const program = gl.createProgram()!;
-  for (const [type, code] of [
-    [gl.VERTEX_SHADER, VERT],
-    [gl.FRAGMENT_SHADER, FRAG],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
+  // set up when the footer comes near, so it costs nothing while the page loads
+  const start = () => {
+    const gl = canvas.getContext('webgl', { antialias: false });
+    if (!gl) return;
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const p = gl.getAttribLocation(program, 'p');
-  gl.enableVertexAttribArray(p);
-  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-
-  const at = (name: string) => gl.getUniformLocation(program, name);
-  for (const name of ['cut', 'to', 'shade']) gl.uniform1f(at(name), Number(box.dataset[name]));
-
-  const image = new Image();
-  let video: HTMLVideoElement | undefined;
-  let source: TexImageSource | undefined;
-  let visible = false;
-  let asked = false;
-
-  const draw = () => {
-    const width = box.clientWidth;
-    const height = box.clientHeight;
-    if (!source || !width || !height) return;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-      gl.viewport(0, 0, width, height);
+    const program = gl.createProgram()!;
+    for (const [type, code] of [
+      [gl.VERTEX_SHADER, VERT],
+      [gl.FRAGMENT_SHADER, FRAG],
+    ] as const) {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
     }
-    const narrow = width <= 820;
-    const wide = Math.max(width, narrow ? 900 : 1280);
-    gl.uniform2f(at('size'), width, height);
-    gl.uniform2f(at('pic'), wide, (wide * 9) / 16);
-    gl.uniform1f(at('sides'), narrow ? 0 : 1);
-    gl.uniform2f(at('clear'), width < 1200 ? 0 : 0.1, width < 1200 ? 0.09 : 0.24);
-    gl.uniform1f(at('dark'), document.documentElement.dataset.theme === 'dark' ? 1 : 0);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    // the words turn light only once there is something dark behind them
-    box.parentElement?.classList.add('is-drawn');
-  };
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
 
-  // redrawn whenever the video has moved on
-  let running = false;
-  let drawn = -1;
-  const frame = () => {
-    if (!video || video.paused) {
-      running = false;
-      return;
-    }
-    if (video.readyState >= 2 && video.currentTime !== drawn) {
-      drawn = video.currentTime;
-      source = video;
-      draw();
-    }
-    requestAnimationFrame(frame);
-  };
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(program, 'p');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
 
-  const play = () => {
-    if (still) return;
-    if (!video) {
-      video = document.createElement('video');
-      video.muted = video.loop = video.playsInline = true;
-      video.src = box.dataset.src!;
-      video.addEventListener('playing', () => {
-        if (running) return;
-        running = true;
-        frame();
-      });
-    }
-    video.play().catch(() => {});
-  };
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 
-  image.addEventListener('load', () => {
-    source ??= image;
-    draw();
-  });
+    const at = (name: string) => gl.getUniformLocation(program, name);
+    for (const name of ['cut', 'to', 'shade']) gl.uniform1f(at(name), Number(box.dataset[name]));
 
-  new ResizeObserver(draw).observe(box);
-  // a still picture has to be drawn again when the theme changes
-  new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible && !asked) {
-        asked = true;
-        image.src = box.dataset.still!;
+    const image = new Image();
+    let video: HTMLVideoElement | undefined;
+    let source: TexImageSource | undefined;
+    let visible = false;
+    let asked = false;
+
+    const draw = () => {
+      const width = box.clientWidth;
+      const height = box.clientHeight;
+      if (!source || !width || !height) return;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        gl.viewport(0, 0, width, height);
       }
-      if (visible) play();
-      else video?.pause();
+      const narrow = width <= 820;
+      const wide = Math.max(width, narrow ? 900 : 1280);
+      gl.uniform2f(at('size'), width, height);
+      gl.uniform2f(at('pic'), wide, (wide * 9) / 16);
+      gl.uniform1f(at('sides'), narrow ? 0 : 1);
+      gl.uniform2f(at('clear'), width < 1200 ? 0 : 0.1, width < 1200 ? 0.09 : 0.24);
+      gl.uniform1f(at('dark'), document.documentElement.dataset.theme === 'dark' ? 1 : 0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // the words turn light only once there is something dark behind them
+      box.parentElement?.classList.add('is-drawn');
+    };
+
+    // redrawn whenever the video has moved on
+    let running = false;
+    let drawn = -1;
+    const frame = () => {
+      if (!video || video.paused) {
+        running = false;
+        return;
+      }
+      // the screen refreshes more often than the film changes
+      if (video.readyState >= 2 && Math.abs(video.currentTime - drawn) > 0.03) {
+        drawn = video.currentTime;
+        source = video;
+        draw();
+      }
+      requestAnimationFrame(frame);
+    };
+
+    const play = () => {
+      if (still) return;
+      if (!video) {
+        video = document.createElement('video');
+        video.muted = video.loop = video.playsInline = true;
+        video.src = (small && box.dataset.srcSmall) || box.dataset.src!;
+        video.addEventListener('playing', () => {
+          if (running) return;
+          running = true;
+          frame();
+        });
+      }
+      video.play().catch(() => {});
+    };
+
+    image.addEventListener('load', () => {
+      source ??= image;
+      draw();
+    });
+
+    new ResizeObserver(draw).observe(box);
+    // a still picture has to be drawn again when the theme changes
+    new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible && !asked) {
+          asked = true;
+          image.src = (small && box.dataset.stillSmall) || box.dataset.still!;
+        }
+        if (visible) play();
+        else video?.pause();
+      },
+      { rootMargin: '300px' },
+    ).observe(box);
+  };
+
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      start();
     },
     { rootMargin: '300px' },
-  ).observe(box);
+  );
+  near.observe(box);
 });
 
 export {};

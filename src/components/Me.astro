@@ -35,7 +35,6 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
   const box = document.querySelector<HTMLElement>('[data-me]');
   const card = box?.querySelector<HTMLButtonElement>('.me-card');
   const canvas = box?.querySelector('canvas');
-  const gl = canvas?.getContext('webgl');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // set once the clip is ready to be drawn; the card turns with or without it
@@ -79,8 +78,12 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
     });
   }
 
-  // without WebGL the still picture simply stays
-  if (box && gl) {
+  // Without WebGL the still picture simply stays. The context is asked for
+  // while the page is first set up: asked for later, it slowed the first layout
+  // in tests. The clip and the shader can wait.
+  const gl = canvas?.getContext('webgl');
+  const setUp = () => {
+    if (!box || !gl) return;
     const root = document.documentElement;
     const video = document.createElement('video');
     video.muted = true;
@@ -156,7 +159,13 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
     if (root.classList.contains('opening') && !root.classList.contains('opening-go')) {
       document.addEventListener('opening-go', () => setTimeout(watch, 900), { once: true });
     } else watch();
-  }
+  };
+
+  // the clip is an extra: the page is loaded and quiet before it is fetched
+  const soon = () =>
+    'requestIdleCallback' in window ? requestIdleCallback(setUp, { timeout: 2000 }) : setTimeout(setUp, 400);
+  if (document.readyState === 'complete') soon();
+  else addEventListener('load', soon, { once: true });
 </script>
 
 <style>
