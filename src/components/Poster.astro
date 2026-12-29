@@ -4,9 +4,9 @@
 // each number below is a pixel measured on it, times --u (src/styles/blog.css).
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
+import Btn from './Btn.astro';
 import Clip from './Clip.astro';
 import { pad } from '../lib/site';
-import { SITE } from '../site';
 
 interface Props {
   /** small line top left; "series" is added under it */
@@ -27,22 +27,30 @@ interface Props {
   /** the headline is the page's h1 (otherwise put an h1 in the slot) */
   main?: boolean;
   figures: { n: number; label: string }[];
-  arrow: { href: string; label: string; down?: boolean };
+  arrow?: { href: string; label: string; down?: boolean };
+  /** a button above the poster, back to the list this page came from */
+  back?: { href: string; label: string };
 }
 
-const { series, year, picture, alt = '', clip, cutout, whole = false, colours, headline, main = false, figures, arrow } = Astro.props;
+const { series, year, picture, alt = '', clip, cutout, whole = false, colours, headline, main = false, figures, arrow, back } = Astro.props;
 const [first, ...rest] = headline.split(' ');
 const Title = main ? 'h1' : 'p';
+// a project's website and code sit just under the picture
+const linked = Astro.slots.has('links');
 ---
 
-<header class="po">
+<header class:list={['po', { 'po--back': back }]}>
+  {back && <p class="po-back"><Btn label={back.label} href={back.href} ghost back /></p>}
   <div class="po-meta">
     <p class="po-small po-series">{series}{' '}<br />Series</p>
     <p class="po-year">2K{pad(year % 100)}</p>
-    <p class="po-small po-by">Archive by {SITE.name.replace(/\s+/g, '_')}</p>
-    <a class:list={['po-go', { 'po-go--down': arrow.down }]} href={arrow.href} aria-label={arrow.label}>
-      <svg viewBox="0 0 37 37" aria-hidden="true"><path d="M7.5 18.5h22M18.5 7.8l11 10.7-11 10.7"></path></svg>
-    </a>
+    {
+      arrow && (
+        <a class:list={['po-go', { 'po-go--down': arrow.down }]} href={arrow.href} aria-label={arrow.label}>
+          <svg viewBox="0 0 37 37" aria-hidden="true"><path d="M7.5 18.5h22M18.5 7.8l11 10.7-11 10.7" /></svg>
+        </a>
+      )
+    }
     <div class="po-sw" aria-hidden="true">
       {colours.map((c) => <i style={`background:${c}`} />)}
     </div>
@@ -75,6 +83,8 @@ const Title = main ? 'h1' : 'p';
     }
   </div>
 
+  {linked && <div class="po-links"><slot name="links" /></div>}
+
   <div class="po-text">
     <Title class="po-title">
       <span>{first}<i aria-hidden="true"></i></span>{' '}
@@ -97,7 +107,15 @@ const Title = main ? 'h1' : 'p';
 
 <style>
   .po {
+    position: relative;
     padding-top: var(--top);
+  }
+
+  /* in the empty space above the poster, in line with the text under it */
+  .po-back {
+    position: absolute;
+    top: calc(var(--top) - 46px);
+    left: calc(152.5 * var(--u));
   }
 
   .po-meta {
@@ -129,11 +147,6 @@ const Title = main ? 'h1' : 'p';
     font-weight: 350;
     line-height: calc(36 * var(--u));
     letter-spacing: 0.01em;
-  }
-
-  .po-by {
-    left: calc(152.5 * var(--u));
-    top: calc(107.4 * var(--u));
   }
 
   .po-go {
@@ -250,6 +263,18 @@ const Title = main ? 'h1' : 'p';
   .po-pic :global(.clip-btn) {
     right: auto;
     left: 12px;
+  }
+
+  /* on the same left edge as the title and "All projects" */
+  .po-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: calc(20 * var(--u)) 0 0 calc(152.5 * var(--u));
+  }
+
+  .po-links + .po-text {
+    padding-top: calc(32 * var(--u));
   }
 
   .po-text {
@@ -370,7 +395,7 @@ const Title = main ? 'h1' : 'p';
      order and the look, and give the text room. */
   @media (max-width: 735px) {
     .po-meta {
-      height: 164px;
+      height: 132px;
       margin-inline: var(--side);
     }
 
@@ -380,8 +405,7 @@ const Title = main ? 'h1' : 'p';
     }
 
     .po-series,
-    .po-year,
-    .po-by {
+    .po-year {
       left: 0;
     }
 
@@ -395,8 +419,14 @@ const Title = main ? 'h1' : 'p';
       line-height: 34px;
     }
 
-    .po-by {
-      top: 95px;
+    /* the header is two rows here, so make room: one square of the paper */
+    .po--back {
+      padding-top: calc(var(--top) + var(--cell));
+    }
+
+    .po-back {
+      top: calc(var(--top) - 8px);
+      left: var(--side);
     }
 
     .po-go {
@@ -430,6 +460,14 @@ const Title = main ? 'h1' : 'p';
     .po-pic--whole {
       height: auto;
       aspect-ratio: 16 / 10;
+    }
+
+    .po-links {
+      padding: 16px var(--side) 0;
+    }
+
+    .po-links + .po-text {
+      padding-top: 28px;
     }
 
     .po-text {

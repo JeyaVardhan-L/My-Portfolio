@@ -4,7 +4,7 @@ summary: "A rooftop marksman game for Meta Quest 2 and PC, with a scope drawn by
 date: 2026-11-04
 side: software
 featured: false
-order: 17
+order: 20
 tags: ["Unity 6", "C#", "OpenXR", "Quest 2"]
 repo: "https://github.com/JeyaVardhan-L/DEADeyeVR"
 cover: ./cover.jpg

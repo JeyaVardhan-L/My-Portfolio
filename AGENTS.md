@@ -32,7 +32,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Projects page pictures, one per tab | `src/assets/projects/`: `home.jpg` (all), `users.jpg` + `users.mp4` (real users), `hardware.jpg`, `software.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
-| Name, email, phone, the small lines around the name, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
+| Name, email, phone, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
 | "Contact me", at the bottom of every page | `src/components/Footer.astro`; "Book a call" is `call` in `src/site.ts`, the Linklee page is `links` |
 | Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
 | The hand-drawn "JE / YA" mark (opening screen; the home button on every page; the back of the drawing's card) | `src/lib/mark.mjs` |
@@ -118,11 +118,14 @@ list; there is no separate software or hardware section. When unsure, ask.
 
 ### Diagrams
 
-`diagram.svg` files are hand-written animated SVG (SMIL). Use the classes
-`dg-ln`, `dg-thin`, `dg-dash`, `dg-fc`, `dg-box`, `dg-t`, `dg-s`, `dg-m`,
-`dg-e` and include the `<style>` block from an existing diagram so it also
-renders as a plain image. Prefix every `id` with `u-` (e.g. `u-arr`); the site
-makes them unique when the same diagram appears twice.
+`diagram.svg` files are plain, still block diagrams, read top to bottom: square
+boxes, straight arrows, sentence-case labels, real values and equations from the
+project's own code. No animation, gradients, ornaments or drawn hardware. Make
+the viewBox 400 wide and as tall as needed, with `class="dg dgb"`, and copy the
+`<style>` block from an existing one (`dg-t` box titles, `dg-s` notes, `dg-c`
+code and equations, `dg-box`, `dg-ln`, `dg-fc` arrow heads, `dg-dash` a device
+outline) so it also renders as a plain image. Keep 6 units clear between text
+and box edges, and look at it at phone width before committing.
 
 ### Reordering
 
@@ -202,6 +205,11 @@ real ones. Commit as `Add inspiration`.
   list. Everything starts and ends on a line of the squared paper: 16 squares
   across, 9 on a phone. Keep it that bare. Each filter has its own picture, in
   about the blog's 2.2:1 frame. `?show=hardware` opens on one.
+- A project's website and code buttons sit just under its picture, once, on
+  the same left edge as the title; "All projects" (the way back) is at the top.
+  Blog posts have "All posts" in the same place. No "Archive by" line anywhere,
+  and no next arrow at the top of a project or post: "next" is at the bottom.
+  The blog home keeps its arrow down to the posts.
 - A project page is meant to be read in under a minute: cover or model, a short
   brief, the buttons, three facts and one picture.
 - Home shows three large projects, kept compact; the rest open as pictures

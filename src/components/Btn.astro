@@ -3,11 +3,13 @@ interface Props {
   label: string;
   href?: string;
   ghost?: boolean;
+  /** the way back: the square comes first and the arrow points left */
+  back?: boolean;
   class?: string;
   [key: `data-${string}`]: string | undefined;
 }
 
-const { label, href, ghost = false, class: cls, ...rest } = Astro.props;
+const { label, href, ghost = false, back = false, class: cls, ...rest } = Astro.props;
 const external = href ? /^https?:/.test(href) : false;
 // an arrow drawn in the same hand as the JE/YA mark; it points up and out
 // when the link leaves the site
@@ -18,7 +20,7 @@ const pen = external
 
 {
   href ? (
-    <a class:list={['btn', { 'btn--ghost': ghost }, cls]} href={href} rel={external ? 'noopener' : undefined} {...rest}>
+    <a class:list={['btn', { 'btn--ghost': ghost, 'btn--back': back }, cls]} href={href} rel={external ? 'noopener' : undefined} {...rest}>
       <span>{label}</span>
       <i class:list={{ 'pen-out': external }} aria-hidden="true">
         <svg viewBox="0 0 24 24">{pen.map((d) => <path d={d} />)}</svg>

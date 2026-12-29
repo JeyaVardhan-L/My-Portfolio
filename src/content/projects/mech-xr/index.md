@@ -4,7 +4,7 @@ summary: "An Android app that puts gearboxes, engines and linkages on your desk 
 date: 2026-11-05
 side: software
 featured: false
-order: 16
+order: 19
 tags: ["Unity 6", "C#", "ARCore", "Android"]
 repo: "https://github.com/JeyaVardhan-L/AR_Gear_Mechanisms"
 cover: ./cover.jpg

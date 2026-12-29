@@ -7,7 +7,6 @@ export const SITE = {
   nameTe: 'జయవర్ధన్',
   location: 'Visakhapatnam, India',
   locationTe: 'విశాఖపట్నం',
-  coords: '17.69° N · 83.22° E',
   description:
     'Jeya Vardhan builds systems software and the hardware it runs on: perception pipelines, servers, rockets, wearables and robots.',
 
@@ -27,7 +26,6 @@ export const SITE = {
   // Small lines around the name at the top of the home page.
   intro: {
     label: 'Software and the hardware it runs on',
-    fields: 'Systems · Robotics · Vision · Rockets',
   },
 
   // The two words under the poster on the opening screen.

@@ -17,25 +17,10 @@ const projects = await getProjects();
 const top = projects.filter((p) => p.data.featured).slice(0, 3);
 const rest = projects.filter((p) => !top.includes(p));
 const posts = await getPosts();
-
-const tel = SITE.phone ? `tel:${SITE.phone.replace(/[^\d+]/g, '')}` : '';
-const reach = [
-  SITE.email && { label: SITE.email, href: `mailto:${SITE.email}` },
-  SITE.phone && { label: SITE.phone, href: tel },
-  { label: 'GitHub', href: SITE.github },
-  SITE.linkedin && { label: 'LinkedIn', href: SITE.linkedin },
-  SITE.x && { label: 'X', href: SITE.x },
-  SITE.resume && { label: 'Résumé', href: url(SITE.resume) },
-].filter(Boolean) as { label: string; href: string }[];
 ---
 
 <Base opening>
   <section class="hero">
-    <div class="wrap hero-hud label rise">
-      <p>{SITE.intro.fields}</p>
-      <p class="hero-where">{SITE.location}<br />{SITE.coords}</p>
-    </div>
-
     <!-- name and "about me" on the left, the drawing on the right -->
     <div class="wrap intro" id="about">
       <div class="words">
@@ -43,9 +28,6 @@ const reach = [
         <div class="about rise" style="--i: 2">
           <h2 class="label">About me</h2>
           <AboutText />
-          <ul class="reach">
-            {reach.map((r) => <li><a href={r.href}>{r.label}</a></li>)}
-          </ul>
         </div>
       </div>
       <div class="avatar rise" style="--i: 3">
@@ -112,19 +94,6 @@ const reach = [
     overflow: hidden;
   }
 
-  .hero-hud {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    padding-top: 24px;
-  }
-
-  .hero-where {
-    text-align: right;
-  }
-
   .intro {
     position: relative;
     z-index: 2;
@@ -134,7 +103,7 @@ const reach = [
     align-items: start;
     gap: 32px clamp(32px, 4.5vw, 64px);
     max-width: 1100px;
-    margin-top: clamp(32px, 9vh, 120px);
+    margin-top: clamp(56px, 15vh, 180px);
     scroll-margin-top: 24px;
   }
 
@@ -163,23 +132,6 @@ const reach = [
     line-height: 1.6;
     color: var(--ink-2);
     text-wrap: pretty;
-  }
-
-  .reach {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 24px;
-    margin: 14px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .reach a {
-    display: inline-block;
-    padding-block: 6px;
-    font-size: 14px;
-    color: var(--blue);
-    text-underline-offset: 0.2em;
   }
 
   /* projects and blog sit closer together than sections elsewhere */
@@ -482,18 +434,9 @@ const reach = [
 
   @media (max-width: 720px) {
 
-    .hero-hud {
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .hero-where {
-      text-align: left;
-    }
-
     .intro {
       grid-template-columns: minmax(0, 1fr);
-      margin-top: 24px;
+      margin-top: 48px;
     }
 
     .avatar {

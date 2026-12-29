@@ -19,4 +19,4 @@ specs:
 
 My team built the first robot to a competition's rules: under 4 kg, inside 40 cm, and pushing only. An Arduino reads the radio and drives the two sides separately to steer.
 
-The picture above is version 3, designed in CAD with a folded sheet-metal body and a bumper outside the wheels. The drawing below shows the first robot.
+The picture above is version 3, designed in CAD with a folded sheet-metal body and a bumper outside the wheels. The diagram below shows how the first robot drives.

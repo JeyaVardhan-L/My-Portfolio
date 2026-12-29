@@ -6,15 +6,14 @@ side: software
 featured: false
 order: 14
 tags: ["JavaScript", "Web scraping", "GitHub Actions"]
-repo: "https://github.com/JeyaVardhan-L/Hackathond-discovery-database"
-demo: "https://jeyavardhan-l.github.io/Hackathond-discovery-database/"
-cover: ./cover.png
+demo: "https://hackhub.lasthack.workers.dev/"
+cover: ./cover.jpg
 realUsers: true
 users: { count: "50–70" }
 specs:
   - { label: "Sources", value: "Devpost, Unstop, Devfolio, MLH, Kaggle, Zindi, ETHGlobal" }
   - { label: "Refresh", value: "Every six hours" }
-  - { label: "Server", value: "None; static files and a scheduled job" }
+  - { label: "Backend", value: "Supabase for visit counts and reports; a scheduled scraper" }
 ---
 
 Finding a hackathon worth entering means checking several sites. HackHub reads seven of them and keeps the events run or backed by names people recognise.

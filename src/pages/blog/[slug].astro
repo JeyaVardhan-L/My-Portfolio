@@ -40,7 +40,7 @@ const nextHref = url(`/blog/${next.id}/`);
         { n: d.date.getUTCDate(), label: 'the date' },
         { n: d.date.getUTCMonth() + 1, label: 'the month' },
       ]}
-      arrow={{ href: nextHref, label: `Next post: ${next.data.title}` }}
+      back={{ href: url('/blog/'), label: 'All posts' }}
     >
       <h1>{d.title}</h1>
       <p>{d.summary}</p>

@@ -333,6 +333,20 @@ button {
   width: 56px;
 }
 
+/* the way back: the square comes first and the arrow points left */
+.btn--back {
+  flex-direction: row-reverse;
+}
+
+.btn--back > i svg {
+  transform: scaleX(-1);
+}
+
+.btn--back:hover > i svg,
+.btn--back:focus-visible > i svg {
+  transform: scaleX(-1) translateX(3px);
+}
+
 .btn--ghost > span {
   background: transparent;
   color: var(--ink);
