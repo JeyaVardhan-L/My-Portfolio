@@ -160,7 +160,8 @@ html.paper .prose :not(pre) > code {
 /* The poster's two corner marks: top right and bottom left. */
 .corners,
 html.paper .prose pre,
-html.paper .prose blockquote {
+html.paper .prose blockquote,
+html.paper .prose figure.fg {
   --arm: calc(20 * var(--u)) calc(3 * var(--u));
   --stem: calc(3 * var(--u)) calc(20 * var(--u));
   --k: linear-gradient(var(--ink), var(--ink));
@@ -214,6 +215,77 @@ html.paper .prose th {
   letter-spacing: 0.035em;
 }
 
+/* ───────────────────────── figures drawn in a post ───────────────────────── */
+
+/* inline drawings, so they take the page's ink in light and dark */
+html.paper .prose figure.fg {
+  --fill: var(--bg);
+  width: calc(646 * var(--u));
+  margin: var(--cell) 0 var(--cell) calc(-93 * var(--u));
+  padding: calc(28 * var(--u)) calc(30 * var(--u));
+}
+
+.fg svg {
+  display: block;
+  width: 100%;
+  max-width: calc(500 * var(--u));
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+  font: 440 13px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.fg text {
+  fill: var(--ink);
+}
+
+.fg .fg-m,
+.fg .fg-m text {
+  fill: var(--muted);
+}
+
+.fg .fg-h {
+  font-weight: 620;
+}
+
+.fg .fg-bar,
+.fg .fg-dot {
+  fill: var(--ink);
+}
+
+.fg .fg-bar2 {
+  fill: color-mix(in srgb, var(--ink) 36%, var(--bg));
+}
+
+.fg .fg-faint {
+  fill-opacity: 0.4;
+}
+
+.fg .fg-ln {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+.fg .fg-box {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+.fg figcaption {
+  margin-top: calc(16 * var(--u));
+  font-size: calc(12.6 * var(--u));
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.fg figcaption a {
+  color: inherit;
+}
+
 /* Phones: ten squares across, and type set for reading. */
 @media (max-width: 735px) {
   html.paper {
@@ -252,6 +324,16 @@ html.paper .prose th {
     width: auto;
     margin-inline: -14px;
     padding: 24px 20px;
+  }
+
+  html.paper .prose figure.fg {
+    width: auto;
+    margin: 40px -14px;
+    padding: 24px 16px;
+  }
+
+  .fg figcaption {
+    font-size: 13px;
   }
 }
 

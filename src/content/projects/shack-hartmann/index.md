@@ -11,7 +11,6 @@ demo: "https://jeyavardhan-l.github.io/Shack-Hartmann-wavefront-sensor-lab/"
 cover: ./cover.jpg
 gallery:
   - { src: ./spot-field.png, caption: "Left: the bent wavefront. Right: the spots it shifts on the sensor, next to a flat reference." }
-status: in progress
 specs:
   - { label: "Correction", value: "Wavefront error 374 to 43 nm RMS" }
   - { label: "Sharpness (Strehl)", value: "0.09 to 0.75" }

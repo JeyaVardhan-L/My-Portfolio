@@ -60,7 +60,7 @@ const links = [
       <p>{d.summary}</p>
       <Fragment slot="foot">
         <b>Build</b>
-        <p>Status : {d.status}</p>
+        <p>Made with : {d.tags.slice(0, 2).join(', ')}</p>
       </Fragment>
     </Poster>
 

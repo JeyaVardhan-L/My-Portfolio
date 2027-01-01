@@ -1,11 +1,10 @@
 ---
 title: "Robo soccer bot"
-summary: "A four-wheel robot built to push a ball around a pitch, and the redesign now taking shape in CAD."
+summary: "A four-wheel robot built to push a ball around a pitch, and a redesign drawn in CAD."
 date: 2026-02-27
 side: hardware
 featured: false
 order: 18
-status: in progress
 tags: ["Arduino", "C++", "Motor drivers", "RF", "CAD"]
 repo: "https://github.com/JeyaVardhan-L/Robo_Soccerbot"
 demo: "https://jeyavardhan-l.github.io/Robo_Soccerbot/"

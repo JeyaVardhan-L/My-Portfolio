@@ -9,6 +9,7 @@ const links = [
   { href: '/projects/', label: 'Projects' },
   { href: '/blog/', label: 'Blog' },
   { href: '/gallery/', label: 'Gallery' },
+  { href: '/about/', label: 'About' },
 ];
 
 // A box round a name, a little crooked, running past where it started. It is
@@ -41,7 +42,6 @@ const box = (label: string) => {
         ))
       }
     </nav>
-    <button class="hd-sound" type="button" aria-label="Sound" aria-pressed="false" data-sound-switch>Sound</button>
     <button class="hd-switch" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-switch>
       <span class="o o-light" aria-hidden="true">Light</span>
       <span class="o o-dark" aria-hidden="true">Dark</span>
@@ -57,7 +57,7 @@ const box = (label: string) => {
 
   .hd-bar {
     display: grid;
-    grid-template-columns: auto 1fr auto auto;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 12px 32px;
     padding-block: 10px;
@@ -156,36 +156,6 @@ const box = (label: string) => {
     }
   }
 
-  /* filled while it is on, like the chosen side of the light switch */
-  .hd-sound {
-    margin-right: -20px;
-    padding: 7px 10px;
-    box-shadow: inset 0 0 0 1px var(--ink);
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: var(--muted);
-    transition: background 0.4s var(--ease), color 0.4s var(--ease);
-  }
-
-  .hd-sound::after {
-    content: ' off';
-    white-space: pre;
-  }
-
-  .hd-sound[aria-pressed='true']::after {
-    content: ' on';
-  }
-
-  .hd-sound:hover {
-    color: var(--ink);
-  }
-
-  .hd-sound[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--bg);
-  }
-
   .hd-switch {
     display: inline-flex;
     box-shadow: inset 0 0 0 1px var(--ink);
@@ -210,7 +180,7 @@ const box = (label: string) => {
 
   @media (max-width: 720px) {
     .hd-bar {
-      grid-template-columns: 1fr auto auto;
+      grid-template-columns: 1fr auto;
     }
 
     .hd-nav {

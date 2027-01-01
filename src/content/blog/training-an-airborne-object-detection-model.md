@@ -6,6 +6,7 @@ tags: ["Vision"]
 hook: "Bird or drone?"
 pictureAlt: "White birds flying in a line across a dark green forest"
 figure: detect
+draft: true
 ---
 
 A camera watching the sky for drones is no use if it raises the alarm every time a bird flies past. From far away the two look alike, so I trained a model to sort what it sees into aircraft, birds and drones.

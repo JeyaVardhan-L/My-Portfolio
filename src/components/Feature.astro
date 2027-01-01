@@ -15,7 +15,7 @@ interface Props {
 }
 
 const { project, flip = false } = Astro.props;
-const { title, summary, date, side, status, repo, demo, cover, home, users } = project.data;
+const { title, summary, date, side, repo, demo, cover, home, users } = project.data;
 // the number from the project's own results, or else how many use it
 const stat = home.stat ?? (users && { value: String(users.count), label: `${users.unit} use it${users.paid ? ', and pay for it' : ''}` });
 const href = url(`/projects/${project.id}/`);
@@ -24,7 +24,7 @@ const clip = home.clip && clipOf(project.id) ? { src: clipOf(project.id), poster
 // a very wide clip gets its own row under the picture
 const strip = clip && clip.poster.width / clip.poster.height > 2.6 ? clip : undefined;
 const main = strip ? undefined : clip;
-const meta = [sideLabel[side], year(date), status === 'shipped' ? '' : status].filter(Boolean).join(' · ');
+const meta = [sideLabel[side], year(date)].join(' · ');
 ---
 
 <article class:list={['feat', { 'feat--flip': flip }]}>

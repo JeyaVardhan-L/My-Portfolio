@@ -12,7 +12,6 @@ side: software                         # software | hardware | both  (see AGENTS
 # users: { count: 10 }                 # how many use it, shown large; unit: and paid: true if they pay
 featured: false                        # true = one of the large ones on the home page
 order: 100                             # lower = earlier, across the whole site
-status: shipped                        # shipped | in progress | archived
 tags: ["Language", "Framework", "Board"]
 repo: "https://github.com/JeyaVardhan-L/<repo>"
 # demo: "https://..."                  # the project's live site, if it has one

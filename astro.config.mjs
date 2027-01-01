@@ -12,9 +12,9 @@ export default defineConfig({
   base: BASE,
   integrations: [sitemap()],
   // Old links keep working: Idea Bucket was renamed Scripta, Writing became
-  // Blog, and About is now the top of the home page.
+  // Blog, and the drone post was replaced, so its link goes to the project.
   redirects: {
-    '/about': '/#about',
+    '/blog/training-an-airborne-object-detection-model': '/projects/airborne-yolo/',
     '/projects/idea-bucket': '/projects/scripta/',
     '/writing': '/blog/',
     '/writing/[slug]': '/blog/[slug]',

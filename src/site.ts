@@ -11,7 +11,7 @@ export const SITE = {
     'Jeya Vardhan builds systems software and the hardware it runs on: perception pipelines, servers, rockets, wearables and robots.',
 
   // A short line shown small at the bottom of the home page hero.
-  now: 'Learning how transformers work',
+  now: 'Learning VLA models',
 
   email: 'jeyastrophysics@gmail.com',
   phone: '+91 81068 33178', // shown as written; the call link uses the digits

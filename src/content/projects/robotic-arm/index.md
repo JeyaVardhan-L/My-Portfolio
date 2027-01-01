@@ -5,7 +5,6 @@ date: 2026-12-22
 side: both
 featured: false
 order: 9
-status: in progress
 tags: ["Python", "MuJoCo", "ROS 2", "Gazebo", "MoveIt", "Kinematics"]
 repo: "https://github.com/JeyaVardhan-L/Robotic-Arm"
 demo: "https://jeyavardhan-l.github.io/Robotic-Arm/"

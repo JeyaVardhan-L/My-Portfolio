@@ -5,7 +5,6 @@ date: 2026-11-14
 side: hardware
 featured: false
 order: 8
-status: in progress
 tags: ["ESP32", "C++", "PlatformIO", "Bluetooth HID", "IMU"]
 repo: "https://github.com/JeyaVardhan-L/Air_Mouse"
 demo: "https://jeyavardhan-l.github.io/Air_Mouse/"

@@ -57,7 +57,7 @@ const rows = projects.map((p) => ({
   date: p.data.date,
   // projects span more than one year, so month over year
   stamp: [monthYear(p.data.date).slice(0, 3).toLowerCase(), year(p.data.date)] as [string, number],
-  note: [sideLabel[p.data.side], p.data.status === 'shipped' ? '' : p.data.status].filter(Boolean).join(' · '),
+  note: sideLabel[p.data.side],
   repo: p.data.repo,
   count: p.data.users && `${p.data.users.count} ${p.data.users.unit}`,
   tags: views.filter((v) => v.has(p)).map((v) => v.key),
@@ -68,7 +68,7 @@ const rows = projects.map((p) => ({
   <div class="pi">
     <header class="pi-head">
       <h1>things<i aria-hidden="true"></i> i build</h1>
-      <p>Finished and in progress, from servers and neural networks to rockets and robots.</p>
+      <p>From servers and neural networks to rockets and robots.</p>
     </header>
 
     <div class="pi-pic">

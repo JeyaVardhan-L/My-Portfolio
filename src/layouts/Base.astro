@@ -17,14 +17,18 @@ interface Props {
   paper?: boolean;
   /** show the opening poster on the first visit (the home page) */
   opening?: boolean;
+  /** a page with its own surface, such as the cutting mat or the print wall */
+  bodyClass?: string;
+  /** the browser bar's colour, light and dark */
+  bar?: string[];
 }
 
-const { title, description = SITE.description, image, article = false, dark = false, paper = false, opening = false } = Astro.props;
+const { title, description = SITE.description, image, article = false, dark = false, paper = false, opening = false, bodyClass, bar: own } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.name}` : SITE.name;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image ?? url('/og.png'), Astro.site);
 // the browser's own bar takes the page colour, light and dark
-const bar = paper ? ['#ffffff', '#12110b'] : ['#ece9e1', '#07080c'];
+const bar = own ?? (paper ? ['#ffffff', '#12110b'] : ['#ece9e1', '#07080c']);
 ---
 
 <!doctype html>
@@ -80,7 +84,7 @@ const bar = paper ? ['#ffffff', '#12110b'] : ['#ece9e1', '#07080c'];
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class:list={[{ darkroom: dark }]}>
+  <body class:list={[{ darkroom: dark }, bodyClass]}>
     {opening && <Opening />}
     <a class="skip" href="#main">Skip to content</a>
     <Header />

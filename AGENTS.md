@@ -37,13 +37,15 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
 | The hand-drawn "JE / YA" mark (opening screen; the home button on every page; the back of the drawing's card) | `src/lib/mark.mjs` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
-| Gallery photos (the sphere on `/gallery/`) | `src/assets/gallery/` (any .jpg/.png/.webp; until it has photos, the project covers and galleries are used) |
+| The print wall on `/gallery/` | `src/components/Gallery.astro`: which picture sits where, and the three lines of text |
+| Photos for the wall | `src/assets/gallery/` (any .jpg/.png/.webp). They take the places of the rectangular project pictures, newest name first; the rest are printed below |
+| The gallery footer picture | `src/assets/art/print-footer.png`, made from any picture with `node scripts/print-footer.mjs <picture>` |
+| The About page | `src/pages/about.astro` (experience, tools, achievements); its opening lines are `src/content/about.md` |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | The link preview (the card shown when the address is shared) | `public/og.png`, 1200×630 |
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
-| The moving footers | `src/assets/footer/blog.*` (cat and duck, on blog pages) and `projects.*` (water wheel, on project pages): a silent `.mp4` painted on white paper, its first frame as `.jpg`, its sound as `.m4a`, and 960×540 `-small.mp4` and `-small.jpg` copies for phones (remake them when the big ones change). Drawn by `src/scripts/scene.ts` |
-| The Sound switch in the header | `src/scripts/sound.ts` |
+| The moving footers | `src/assets/footer/blog.*` (cat and duck, on blog pages) and `projects.*` (water wheel, on project pages): a silent `.mp4` painted on white paper, its first frame as `.jpg`, and 960×540 `-small.mp4` and `-small.jpg` copies for phones (remake them when the big ones change). Drawn by `src/scripts/scene.ts`. The `.m4a` files beside them are not played any more |
 | Links that leave the site open in a new tab | `src/scripts/links.ts` |
 | The wave crests at the top of the other pages' footer | `src/assets/art/crest.svg` |
 | Colours and fonts | `src/styles/global.css` |
@@ -58,7 +60,8 @@ changes: edit Markdown, images and `src/site.ts` only.
    updating `cover:`) in the folder and resize it to 1600×1000 if needed. Until
    then, keep the placeholder cover. Never invent screenshots or mock-ups.
 4. Write a short brief from Jeya's notes (see Voice): two short paragraphs,
-   about 60 words, saying what it is and where it stands. No headings, lists or
+   about 60 words, saying what it is and what it does. No status words such as
+   ongoing, shipped or working: Jeya asked for them to go. No headings, lists or
    tables. The project's own site and repository do the explaining.
 5. `npm run check`, then commit as `Add project: <title>` and push to `main`.
 
@@ -74,7 +77,6 @@ changes: edit Markdown, images and `src/site.ts` only.
 | `realUsers` | no | `true` when people other than Jeya use it. It shows under "real users" on the projects page |
 | `users` | no | `{ count: 17 }`, or `{ count: 3, unit: restaurants, paid: true }`: how many use it, shown large on its page, in the list and on its home card. A range goes in quotes (`"50–70"`). Only a number Jeya gave you |
 | `order` | no | Position, lower first, across the whole site. Default 100 |
-| `status` | no | `shipped` (default), `in progress`, `archived` |
 | `tags` | no | Languages, boards, frameworks |
 | `repo`, `demo` | no | Full URLs. `demo` is the project's live site |
 | `cover` | no | `./cover.png` |
@@ -152,7 +154,11 @@ and box edges, and look at it at phone width before committing.
    the picture.
 4. Body from Jeya's text. Fix spelling and grammar; do not change the meaning
    or add claims. Use `##` headings, fenced code blocks with a language,
-   tables where they help. A `---` line prints as the short black dash.
+   tables where they help. A `---` line prints as the short black dash. Link
+   sources where a claim comes from somewhere else. A chart or diagram in a post
+   is a `<figure class="fg">` holding a 400 wide SVG and a `<figcaption>`, with
+   no blank lines inside; its classes (`fg-box`, `fg-ln`, `fg-bar`...) are in
+   `blog.css`.
 5. `npm run check`, commit as `Add blog post: <title>`, push.
 
 The blog home page uses `src/assets/blog/desk.jpg`.
@@ -182,7 +188,8 @@ real ones. Commit as `Add inspiration`.
   engravings, near-black text. Dark: black `#07080c` paper with the
   same engravings printed in cobalt. The page keeps one background from top to
   bottom: no dark or inverted bands, apart from the footer pictures. Only the Inspiration page is a dark room.
-  No other colours, except inside project pictures and clips.
+  No other colours, except inside project pictures and clips, on the About
+  page's blue mat and on the gallery's cream and ink sheet.
 - Engravings are plain black-on-white greyscale images; CSS blend modes turn
   them blue (`.art` in `src/styles/global.css`). To swap one, use a public-domain
   (or CC BY, credited) engraving or aquatint: calm scenery (coast, hills,
@@ -197,8 +204,11 @@ real ones. Commit as `Add inspiration`.
   out for links to a section; `?intro` shows it again. With reduced motion it
   is a still picture with the same button. Its colours stay the same in dark
   mode.
-- There is no About page: "about me" is at the top of the home page, and
-  `/about/` redirects there.
+- "About me" is at the top of the home page. `/about/` is the longer page, after
+  a picture Jeya chose: sheets of paper on a blue cutting mat with a white grid,
+  numbers round the edge, a pencil and a steel rule, a serif face for the text
+  and a few Japanese words. Experience there is only what Jeya confirmed, and
+  no job is made to sound bigger than it was.
 - The projects page is centred, not the blog's poster: the headline and one
   sentence, the picture, then one bar of four filters (all, real users,
   hardware, software, each with its count; the chosen one is filled) and the
@@ -216,13 +226,17 @@ real ones. Commit as `Add inspiration`.
   with "Show more", and a button leads to `/projects/`.
 - Home only introduces the blog: one sentence, a button to `/blog/` and a strip
   of post pictures that opens on hover (a plain list on touch screens).
-- The gallery has its own page, `/gallery/`, reached from the header.
+- The gallery, `/gallery/`, is one printed poster, after a reference Jeya
+  chose: speckled cream paper, a grid of squares, pictures drawn as dots of one
+  ink in scattered cells, and three short lines of bold capitals. Pointing at a
+  picture brings its colour up. Its footer is printed the same way. In dark
+  mode the sheet is dark and the pictures keep their print colours.
 - The blog has its own look, copied from one reference poster Jeya chose: white
   squared paper, near-black olive ink, Inter Tight for everything, corner marks
   and short black dashes. The project pages use the same look. `Poster.astro`
   holds the measured positions; don't move them. Every post uses the same
   layout. No engravings or blue there.
-- Drawings and the sphere move when the reader moves (pointer, scroll, first
+- Drawings and the gallery move when the reader moves (pointer, scroll, first
   view), not in a loop. Clips play only on screen and have a pause button, except the café loop on the projects page.
   With reduced motion on, nothing moves by itself.
 - At the top of the home page the name and "about me" are on the left and the
@@ -238,13 +252,13 @@ real ones. Commit as `Add inspiration`.
   list of every way to reach Jeya. The words sit straight on the footer picture,
   with no box or band behind them, in light text in either theme. Every footer's
   top edge is uneven and made of its own picture, never a straight fade.
-  Elsewhere that picture is the engraving printed as a night sea, with curling
+  On the gallery it is the sea engraving printed in two inks. Elsewhere that
+  picture is the engraving printed as a night sea, with curling
   crests that drift as the reader scrolls (they hold still on touch screens). On blog and project pages it is a
   video Jeya made: the white paper is cut away as it plays, so the leaves are
   the edge and the page shows between them. The leaves are shaded under the
   words, and the middle is left to the cat, the duck or the wheel.
-- Sound is off until the reader turns it on with the header switch. It plays the
-  water wheel on project pages and rain everywhere else, and is remembered.
+- The site is silent. Jeya asked for the sound switch to be removed.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
   links that leave the site. The header draws a box round the current page,

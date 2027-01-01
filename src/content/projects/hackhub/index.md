@@ -18,4 +18,4 @@ specs:
 
 Finding a hackathon worth entering means checking several sites. HackHub reads seven of them and keeps the events run or backed by names people recognise.
 
-You can search, filter, sort by deadline or prize, and save the ones you want to a calendar. The match is on names, so it can miss a good event. The database is still being built.
+You can search, filter, sort by deadline or prize, and save the ones you want to a calendar. The match is on names, so it can miss a good event.

@@ -18,7 +18,6 @@ const projects = defineCollection({
       side: z.enum(['software', 'hardware', 'both']),
       featured: z.boolean().default(false),
       order: z.number().default(100),
-      status: z.enum(['shipped', 'in progress', 'archived']).default('shipped'),
       // people other than me use it: it shows under "real users" on the projects page
       realUsers: z.boolean().default(false),
       // how many use it, shown as a big number. unit: what is counted; paid: they pay for it

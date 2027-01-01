@@ -5,7 +5,6 @@ date: 2026-11-10
 side: both
 featured: true
 order: 1
-status: in progress
 tags: ["Python", "MuJoCo", "C", "Teensy 4.1", "Control", "Reinforcement learning", "CAD"]
 repo: "https://github.com/JeyaVardhan-L/Single-Thrust-Vector-Controlled-Rocket"
 demo: "https://jeyavardhan-l.github.io/Single-Thrust-Vector-Controlled-Rocket/"

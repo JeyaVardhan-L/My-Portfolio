@@ -22,7 +22,6 @@ const { items } = Astro.props;
           <span class="card-sum">{p.data.summary}</span>
           <span class="label">
             {sideShort[p.data.side]} · {year(p.data.date)}
-            {p.data.status === 'in progress' && ' · In progress'}
           </span>
         </a>
       </li>
