@@ -4,7 +4,7 @@ summary: "General AI models started driving robots in late 2026. I think the sho
 date: 2027-01-01
 tags: ["Robotics"]
 hook: "Not enough robots"
-pictureAlt: "A blue robot arm on squared paper, next to two pale outlines of the same arm"
+pictureAlt: "White birds flying in a line across a dark green forest"
 ---
 
 A year ago, getting a robot to do a new job meant programming it, or training a model on examples of that job. In the last months of 2026, general AI models started doing some of that work themselves. This is what I think follows.
