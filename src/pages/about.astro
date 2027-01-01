@@ -1,32 +1,42 @@
 ---
-// The About page: sheets of paper laid on a blue cutting mat, after a picture
-// Jeya chose. The text is about.md; experience, tools and results are below.
+// The About page, after a poster Jeya chose: a charcoal sheet of squared paper,
+// a headline that mixes a red italic serif with tight white capitals and small
+// letters, one wide photo, a line of small capitals, then experience, tools and
+// results in a monospace with small drawings that move, and the JE/YA mark. The text is about.md; experience, tools and results are below.
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Btn from '../components/Btn.astro';
-import Me from '../components/Me.astro';
-import { Content as AboutText } from '../content/about.md';
+import Kinetic from '../components/Kinetic.astro';
+import Logo from '../components/Logo.astro';
+import { compiledContent } from '../content/about.md';
+import desk from '../assets/blog/desk.jpg';
+import { MARK } from '../lib/mark.mjs';
 import { url } from '../lib/site';
 import { SITE } from '../site';
 
 // only what Jeya has confirmed; nothing about college, and no job is inflated
 const experience = [
   {
+    logo: 'fox' as const,
     when: '2026',
     what: 'Fox Manager',
     how: 'I built it and run it as a paid service. It does billing, kitchen slips and stock for restaurants.',
     href: url('/projects/fox-manager/'),
   },
   {
+    logo: 'code' as const,
     when: '2026',
     what: 'Founding engineer, Repairo AI',
     how: 'TypeScript tools that detect API changes and find the code they affect.',
   },
   {
+    logo: 'drone' as const,
     when: 'May to Jul 2026',
     what: 'Technical guide, Daloft Aerospace',
     how: 'Guided a team working on an indoor UAV, mainly on ROS and troubleshooting.',
   },
   {
+    logo: 'rover' as const,
     when: 'Since Jul 2024',
     what: 'Lead, Team Robusta',
     how: 'Projects in robotics, rovers, UAVs and aerospace.',
@@ -34,10 +44,10 @@ const experience = [
 ];
 
 const tools = [
-  { label: 'Robotics and embedded', list: 'ROS 2, MoveIt, Gazebo, MuJoCo, STM32, ESP32, Arduino, sensor fusion' },
-  { label: 'Languages', list: 'Python, C, C++, TypeScript, Bash, SQL' },
-  { label: 'Vision and machine learning', list: 'PyTorch, NumPy, YOLO, OpenCV' },
-  { label: 'Everyday', list: 'Linux, Git, Docker, React, SQLite' },
+  { logo: 'arm' as const, label: 'Robotics and embedded', list: 'ROS 2, MoveIt, Gazebo, MuJoCo, STM32, ESP32, Arduino, sensor fusion' },
+  { logo: 'brackets' as const, label: 'Languages', list: 'Python, C, C++, TypeScript, Bash, SQL' },
+  { logo: 'target' as const, label: 'Vision and machine learning', list: 'PyTorch, NumPy, YOLO, OpenCV' },
+  { logo: 'terminal' as const, label: 'Everyday', list: 'Linux, Git, Docker, React, SQLite' },
 ];
 
 const results = [
@@ -48,445 +58,587 @@ const results = [
   { n: '4 of 4', what: 'known jamming incidents found by my GNSS map', href: url('/projects/gnss-jamming/') },
 ];
 
-const numbers = Array.from({ length: 60 }, (_, i) => i + 1);
+// the two halves of "about me", set small and staggered under the headline
+const halves = (await compiledContent())
+  .replace(/<\/?p>/g, ' ')
+  .trim()
+  .split(/(?<=[.!?])\s+/);
+
+const meta = ['Robotics and software', SITE.now, SITE.location].filter(Boolean);
 ---
 
-<Base title="About" description={`Who ${SITE.name} is, what they have worked on and what they use.`} bodyClass="mat" bar={['#2b56b4', '#132353']}>
-  <div class="ab">
-    <p class="ab-nums ab-nums--top" aria-hidden="true">{numbers.map((n) => <span>{n}</span>)}</p>
-    <p class="ab-nums ab-nums--left" aria-hidden="true">{numbers.map((n) => <span>{n}</span>)}</p>
-
-    <svg class="ab-pencil" viewBox="0 0 420 30" aria-hidden="true">
-      <path d="M0 3h22v24H0z" fill="#1f2027" />
-      <path d="M22 3h16v24H22z" fill="#c9ccd2" />
-      <path d="M26 3v24M33 3v24" stroke="#8e929b" stroke-width="2" />
-      <path d="M38 3h326v8H38z" fill="#e6bd86" />
-      <path d="M38 11h326v8H38z" fill="#d5a268" />
-      <path d="M38 19h326v8H38z" fill="#bd884f" />
-      <path d="M364 3l48 12-48 12z" fill="#efd7b2" />
-      <path d="M399 11.750L412 15l-13 3.250z" fill="#2c2d33" />
-    </svg>
-    <div class="ab-steel" aria-hidden="true">{numbers.slice(0, 11).map((n) => <span>{n}</span>)}</div>
-
-    <div class="ab-board">
-      <header class="ab-sheet ab-intro">
-        <p class="ab-kanji" lang="ja">自己紹介</p>
-        <h1>{SITE.name}</h1>
-        <div class="ab-bio"><AboutText /></div>
-        <p class="ab-now"><span lang="ja">今</span> Now learning VLA models, in {SITE.location}.</p>
-        <p class="ab-go"><Btn label="See the projects" href={url('/projects/')} /></p>
-      </header>
-
-      <div class="ab-sketch">
-        <div class="ab-sheet ab-under" aria-hidden="true"></div>
-        <div class="ab-sheet ab-me"><Me /></div>
+<Base title="About" description={`Who ${SITE.name} is, what they have worked on and what they use.`} bodyClass="poster" bar={['#1f1f1f', '#151515']}>
+  <div class="po">
+    <header class="po-head">
+      <p class="po-kanji" lang="ja">自己紹介</p>
+      <h1 class="po-title">
+        <Kinetic as="span" class="po-line po-line--1" html="<em>Jeya</em> Vardhan," step={150} start={150} />
+        <Kinetic as="span" class="po-line po-line--2" html="about <em>me</em>" step={150} start={450} />
+      </h1>
+      <div class="po-subs">
+        {halves.map((h, i) => <Kinetic as="p" class="po-sub" html={h} step={35} start={900 + i * 500} />)}
       </div>
+    </header>
 
-      <section class="ab-sheet ab-exp" aria-labelledby="ab-exp">
-        <h2 id="ab-exp">Experience <span lang="ja" aria-hidden="true">経験</span></h2>
-        <ol>
-          {experience.map((e) => (
-            <li>
-              <p class="ab-when">{e.when}</p>
-              <h3>{e.href ? <a href={e.href}>{e.what}</a> : e.what}</h3>
-              <p>{e.how}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+    <figure class="po-photo" data-in>
+      <Image src={desk} alt="My desk: a laptop, a monitor, a lamp, a drill, a cube and an open notebook on a cutting mat." widths={[640, 1075]} sizes="(max-width: 960px) 100vw, 900px" loading="eager" />
+    </figure>
 
-      <section class="ab-sheet ab-tools" aria-labelledby="ab-tools">
-        <h2 id="ab-tools">Tech stack <span lang="ja" aria-hidden="true">道具</span></h2>
-        <dl>
-          {tools.map((t) => (
+    <p class="po-meta">{meta.map((m) => <span>{m}</span>)}</p>
+
+    <section class="po-sec" aria-labelledby="po-exp">
+      <h2 id="po-exp"><Kinetic as="span" html="<em>Experience</em>" /> <span lang="ja" aria-hidden="true">経験</span></h2>
+      <ol class="po-exp">
+        {experience.map((e) => (
+          <li data-in data-logo>
+            <Logo name={e.logo} />
+            <p class="po-when">{e.when}</p>
             <div>
-              <dt>{t.label}</dt>
-              <dd>{t.list}</dd>
+              <h3>{e.href ? <a href={e.href}>{e.what}</a> : e.what}</h3>
+              <p class="po-how">{e.how}</p>
             </div>
-          ))}
-        </dl>
-      </section>
+          </li>
+        ))}
+      </ol>
+    </section>
 
-      <section class="ab-sheet ab-res" aria-labelledby="ab-res">
-        <h2 id="ab-res">Achievements <span lang="ja" aria-hidden="true">実績</span></h2>
-        <ul>
-          {results.map((r) => (
-            <li>
-              <a href={r.href}>
-                <b>{r.n}</b>
-                <span>{r.what}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <section class="po-sec" aria-labelledby="po-tools">
+      <h2 id="po-tools"><Kinetic as="span" html="<em>Tech stack</em>" /> <span lang="ja" aria-hidden="true">道具</span></h2>
+      <ul class="po-tools">
+        {tools.map((t) => (
+          <li data-in data-logo>
+            <Logo name={t.logo} />
+            <div>
+              <h3>{t.label}</h3>
+              <ul class="po-tags">
+                {t.list.split(', ').map((item, i) => <li style={`--i:${i}`}>{item}</li>)}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="po-sec" aria-labelledby="po-res">
+      <p class="po-year" aria-hidden="true">2K27</p>
+      <h2 id="po-res"><Kinetic as="span" html="<em>Achievements</em>" /> <span lang="ja" aria-hidden="true">実績</span></h2>
+      <ul class="po-res" data-in>
+        {results.map((r) => (
+          <li>
+            <a href={r.href}>
+              <b>{r.n}</b>
+              <span>{r.what}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <div class="po-end">
+      <svg class="po-sign" viewBox="-6 -6 116 100" role="img" aria-label="The JE / YA mark" data-in>
+        {MARK.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}
+      </svg>
+      <Btn label="See the projects" href={url('/projects/')} />
     </div>
   </div>
 </Base>
 
+<script>
+  // the photo and the columns arrive when they are scrolled to
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.remove('wait');
+          seen.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    const parts = [...document.querySelectorAll<HTMLElement>('.po [data-in]')];
+    for (const el of parts) el.classList.add('wait');
+    requestAnimationFrame(() => requestAnimationFrame(() => parts.forEach((el) => seen.observe(el))));
+  }
+</script>
+
 <style is:global>
-  /* the whole page is the mat, header included */
-  html:has(body.mat) {
-    --mat: #2b56b4;
-    --cell: 40px;
-    --bg: var(--mat);
-    --bg-2: #2b56b4;
-    --ink: #ffffff;
-    --ink-2: #e3ebff;
-    --muted: #c3d2f6;
-    --rule: rgb(255 255 255 / 0.35);
-    --blue: #ffffff;
-    --accent: #ffffff;
-    --line: #ffffff;
+  /* the whole page is the charcoal sheet, header and footer included */
+  html:has(body.poster) {
+    --cell: 64px;
+    --red: #f0544c;
+    --bg: #1f1f1f;
+    --bg-2: #292929;
+    --ink: #f4f2ee;
+    --ink-2: #d8d6d0;
+    --muted: #9d9b95;
+    --rule: rgb(255 255 255 / 0.18);
+    --blue: #f4f2ee;
+    --accent: #f4f2ee;
+    --line: #f4f2ee;
+    --cobalt: #d8433c;
     --tex: none;
-    background-color: var(--mat);
-    background-image:
-      linear-gradient(112deg, transparent 18%, rgb(255 255 255 / 0.07) 18% 27%, transparent 27% 41%, rgb(255 255 255 / 0.05) 41% 55%, transparent 55% 72%, rgb(10 24 70 / 0.12) 72% 84%, transparent 84%),
-      linear-gradient(to right, rgb(255 255 255 / 0.24) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.24) 1px, transparent 1px);
-    background-size: 100% 100%, var(--cell) var(--cell), var(--cell) var(--cell);
-    background-attachment: fixed, scroll, scroll;
+    background-color: var(--bg);
+    background-image: linear-gradient(to right, rgb(255 255 255 / 0.13) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.13) 1px, transparent 1px);
+    background-size: var(--cell) var(--cell);
+    background-position: 50% 0;
   }
 
-  html[data-theme='dark']:has(body.mat) {
-    --mat: #132353;
-    --bg-2: #132353;
+  html[data-theme='dark']:has(body.poster) {
+    --bg: #151515;
+    --bg-2: #1f1f1f;
   }
 
-  body.mat {
+  body.poster {
     background: none;
+  }
+
+  html:has(body.poster) .ft--art {
+    --sea: #12161d;
+  }
+
+  @media (max-width: 720px) {
+    html:has(body.poster) {
+      --cell: 48px;
+    }
+  }
+
+  /* the headline's words are set by Kinetic, so they are styled from here */
+  .po-title .ke {
+    font: 400 1.72em / 0.8 var(--serif);
+    letter-spacing: -0.03em;
+    color: var(--red);
+  }
+
+  .po-sec h2 .ke {
+    color: var(--red);
+  }
+
+  .po-sub {
+    text-align: justify;
+    text-align-last: center;
   }
 </style>
 
 <style>
-  .ab {
+  .po {
+    max-width: calc(960px + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(40px, 7vw, 96px) var(--gutter) 0;
+  }
+
+  /* ── the headline ── */
+  .po-head {
     position: relative;
-    padding: 72px var(--gutter) 24px;
-    overflow: hidden;
-    font-family: 'Newsreader Variable', 'Iowan Old Style', 'Sitka Text', Charter, 'Bitstream Charter', Cambria, Georgia, serif;
-  }
-
-  /* the numbers printed round the edge of the mat */
-  .ab-nums {
-    position: absolute;
-    margin: 0;
-    display: flex;
-    font: 400 12px/1 var(--sans);
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-    pointer-events: none;
-  }
-
-  .ab-nums span {
-    flex: none;
-    width: var(--cell);
+    width: min(100%, 560px);
+    margin-inline: auto;
     text-align: center;
   }
 
-  .ab-nums--top {
-    top: 16px;
-    left: var(--cell);
-  }
-
-  .ab-nums--left {
-    top: var(--cell);
-    left: 4px;
-    flex-direction: column;
-  }
-
-  .ab-nums--left span {
-    width: 20px;
-    height: var(--cell);
-    line-height: var(--cell);
-  }
-
-  /* paper lying on the mat */
-  .ab-board {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 32px;
-    max-width: 1040px;
-    margin-inline: auto;
-  }
-
-  .ab-sheet {
-    --ink: #172142;
-    --ink-2: #2f3a62;
-    --muted: #606a8c;
-    --rule: rgb(43 86 180 / 0.25);
-    --blue: #2b56b4;
-    --bg: #fbfaf6;
-    padding: clamp(24px, 3.4vw, 44px);
-    background: var(--bg);
-    color: var(--ink);
-    box-shadow: 0 1px 2px rgb(6 16 52 / 0.25), 0 10px 24px -12px rgb(6 16 52 / 0.45);
-  }
-
-  :global([data-theme='dark']) .ab-sheet {
-    --bg: #e6e3da;
-  }
-
-  .ab-kanji {
-    margin: 0 0 8px;
-    font: 400 15px/1 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', 'Noto Serif CJK JP', serif;
-    letter-spacing: 0.3em;
-    color: var(--blue);
-  }
-
-  h1 {
+  .po-kanji {
+    position: absolute;
+    top: 0;
+    right: 0;
     margin: 0;
-    font-size: clamp(44px, 6vw, 68px);
-    font-weight: 400;
-    line-height: 1.02;
-    letter-spacing: -0.015em;
-  }
-
-  .ab-bio {
-    margin-top: 24px;
-    max-width: 30em;
-    font-size: clamp(19px, 1.7vw, 22px);
-    line-height: 1.55;
-  }
-
-  .ab-now {
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule);
-    font-size: 17px;
+    font: 400 16px/1 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+    letter-spacing: 0.2em;
     color: var(--ink-2);
   }
 
-  .ab-now span {
-    margin-right: 8px;
-    color: var(--blue);
-    font-family: 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', serif;
+  .po-title {
+    margin: 0;
+    padding-top: 24px;
+    font: 600 clamp(36px, 7vw, 68px) / 1.02 var(--sans);
+    letter-spacing: -0.055em;
   }
 
-  .ab-go {
-    margin-top: 24px;
+  .po-title :global(.po-line) {
+    display: block;
+    white-space: nowrap;
   }
 
-  /* the drawing, on a loose stack like sketches */
-  .ab-sketch {
-    position: relative;
+  .po-title :global(.po-line--1) {
+    translate: -0.35em 0;
+  }
+
+  .po-title :global(.po-line--2) {
+    translate: 0.45em -0.06em;
+  }
+
+  .po-subs {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+    margin-top: 16px;
   }
 
-  .ab-under {
-    position: absolute;
-    inset: 4px 8px 8px 4px;
-    transform: rotate(3.5deg);
+  .po-subs :global(.po-sub) {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink);
   }
 
-  .ab-me {
-    position: relative;
-    display: grid;
-    place-items: center;
-    transform: rotate(-1.2deg);
+  .po-subs :global(.po-sub:nth-child(2)) {
+    margin-top: 28px;
   }
 
-  .ab-exp {
-    grid-row: span 1;
+  /* ── the photo ── */
+  .po-photo {
+    margin: clamp(32px, 5vw, 56px) 0 0;
+    overflow: clip;
+    clip-path: inset(0);
+    transition: clip-path 1.1s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+
+  .po-photo.wait {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .po-photo img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2.35;
+    object-fit: cover;
+    object-position: 50% 58%;
+    scale: 1.06;
+    /* quietened, as the sea is on the poster */
+    filter: saturate(0.72) brightness(0.88);
+    transition: scale 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .po-photo.wait img {
+    scale: 1.3;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+      .po-photo img {
+        animation: po-drift linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+
+  @keyframes po-drift {
+    from {
+      translate: 0 -2.5%;
+    }
+    to {
+      translate: 0 2.5%;
+    }
+  }
+
+  /* ── the line of small capitals ── */
+  .po-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 0;
+    margin: 32px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .po-meta span + span::before {
+    content: '|';
+    padding-inline: 10px;
+    color: var(--muted);
+  }
+
+  /* ── experience, tools and results, in a monospace ── */
+  .po-sec {
+    margin-top: clamp(56px, 8vw, 96px);
   }
 
   h2 {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 16px;
-    margin: 0 0 8px;
-    font-size: 30px;
-    font-weight: 400;
-    line-height: 1.15;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+    font: 400 clamp(40px, 5vw, 56px) / 1 var(--serif);
   }
 
-  h2 span {
-    font: 400 22px/1 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', 'Noto Serif CJK JP', serif;
-    color: var(--blue);
+  h2 > span[lang] {
+    font: 400 15px/1 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+    color: var(--muted);
   }
 
   ol,
-  ul,
-  dl {
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .ab-exp li,
-  .ab-tools dl > div {
-    padding-block: 16px;
-    border-top: 1px solid var(--rule);
-  }
-
-  .ab-when {
-    margin: 0 0 4px;
-    font: 400 13px/1.4 var(--sans);
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-  }
-
   h3 {
-    margin: 0 0 4px;
-    font-size: 21px;
-    font-weight: 600;
-    line-height: 1.3;
+    margin: 0;
+    font: 500 16px/1.4 var(--mono);
   }
 
   h3 a {
     color: inherit;
-    text-decoration-color: var(--rule);
-    text-underline-offset: 0.2em;
+    text-decoration-color: var(--muted);
+    text-underline-offset: 0.3em;
   }
 
   h3 a:hover {
-    text-decoration-color: var(--blue);
+    text-decoration-color: var(--red);
   }
 
-  li p,
-  dd {
+  /* a line runs down from each job's drawing to the next one's */
+  .po-exp li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 80px;
+    bottom: -16px;
+    left: 32px;
+    width: 1px;
+    background: var(--muted);
+  }
+
+  .po-exp li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 64px 152px minmax(0, 1fr);
+    align-items: start;
+    gap: 0 24px;
+    padding-block: 16px;
+  }
+
+  .po-when {
     margin: 0;
-    font-size: 17px;
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-
-  dt {
-    margin-bottom: 4px;
-    font: 400 13px/1.4 var(--sans);
+    padding-top: 2px;
+    font: 400 13px/1.7 var(--mono);
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
 
-  .ab-res {
-    grid-column: 1 / -1;
+  .po-how {
+    max-width: 58ch;
+    margin: 6px 0 0;
+    font: 400 13.5px/1.7 var(--mono);
+    color: var(--ink-2);
   }
 
-  .ab-res ul {
+  .po-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .po-tools > li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-content: start;
+    gap: 0 16px;
+    padding: 20px;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+  }
+
+  .po-tools > li > :global(.lg) {
+    border: 0;
+  }
+
+  .po-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .po-tags li {
+    padding: 2px 8px;
+    border: 1px solid var(--rule);
+    font: 400 12.5px/1.8 var(--mono);
+    color: var(--ink-2);
+    transition:
+      opacity 0.35s ease calc(var(--i) * 70ms),
+      translate 0.35s ease calc(var(--i) * 70ms),
+      border-color 0.2s;
+  }
+
+  .po-tags li:hover {
+    border-color: var(--red);
+    color: var(--ink);
+  }
+
+  .po-exp li:hover :global(.lg),
+  .po-tools > li:hover {
+    border-color: var(--red);
+  }
+
+  .po-exp li,
+  .po-tools > li,
+  .po-res {
+    transition:
+      opacity 0.6s ease,
+      translate 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.2s;
+  }
+
+  .po-exp li.wait,
+  .po-tools > li.wait,
+  .po-res.wait {
+    opacity: 0;
+    translate: 0 32px;
+  }
+
+  .po-tools > li.wait .po-tags li {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  .po-year {
+    margin: 0 0 8px;
+    text-align: center;
+    font: 500 17px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .po-res {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    border-top: 1px solid var(--rule);
+    gap: 24px 16px;
   }
 
-  .ab-res li + li {
-    border-left: 1px solid var(--rule);
-  }
-
-  .ab-res a {
+  .po-res a {
     display: block;
-    height: 100%;
-    padding: 16px 16px 4px;
     color: inherit;
     text-decoration: none;
   }
 
-  .ab-res li:first-child a {
-    padding-left: 0;
-  }
-
-  .ab-res b {
+  .po-res b {
     display: block;
-    font-size: clamp(30px, 3.4vw, 42px);
-    font-weight: 400;
-    line-height: 1.1;
+    font: italic 400 44px/1.1 var(--serif);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    color: var(--blue);
+    color: var(--red);
   }
 
-  .ab-res span {
+  .po-res span {
     display: block;
     margin-top: 8px;
-    font-size: 15px;
-    line-height: 1.45;
+    font: 400 12.5px/1.65 var(--mono);
     color: var(--ink-2);
   }
 
-  .ab-res a:hover span {
+  .po-res a:hover span {
+    color: var(--ink);
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-underline-offset: 0.25em;
   }
 
-  /* a pencil and a steel rule, only where the mat shows beside the paper */
-  .ab-pencil,
-  .ab-steel {
-    display: none;
+  /* ── the signature ── */
+  .po-end {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-top: clamp(40px, 6vw, 72px);
   }
 
-  @media (min-width: 1360px) {
-    .ab-pencil {
-      display: block;
-      position: absolute;
-      top: 196px;
-      left: calc(50% - 520px - 262px);
-      width: 360px;
-      transform: rotate(-62deg);
-      filter: drop-shadow(8px 10px 4px rgb(6 16 52 / 0.3));
-    }
+  /* it writes itself when it is scrolled to */
+  .po-sign {
+    width: 112px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
-    .ab-steel {
-      display: flex;
-      position: absolute;
-      top: 900px;
-      left: calc(50% - 520px - 320px);
-      width: 520px;
-      height: 58px;
-      padding-left: 4px;
-      transform: rotate(61deg);
-      background:
-        repeating-linear-gradient(to right, #3f434c 0 1px, transparent 1px 47px) 0 0 / 100% 16px no-repeat,
-        repeating-linear-gradient(to right, #4a4f59 0 1px, transparent 1px 9.4px) 0 0 / 100% 8px no-repeat,
-        linear-gradient(#b9bcc2, #9fa3ab);
-      box-shadow: 8px 10px 14px -6px rgb(6 16 52 / 0.45);
-    }
+  .po-sign path {
+    stroke-dasharray: 1 1;
+    transition: stroke-dashoffset 0.4s ease-out calc(0.2s + var(--i) * 90ms);
+  }
 
-    .ab-steel span {
-      flex: none;
-      width: 47px;
-      padding: 20px 0 0 2px;
-      font: 500 13px/1 var(--sans);
-      color: #2c2f37;
-    }
+  .po-sign.wait path {
+    stroke-dashoffset: 1;
+    transition: none;
   }
 
   @media (max-width: 860px) {
-    .ab-board {
+    .po-tools {
       grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
     }
 
-    .ab-sketch {
-      max-width: 300px;
-      width: 100%;
-      margin-inline: auto;
-    }
-
-    .ab-res ul {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .ab-res li + li {
-      border-left: 0;
-    }
-
-    .ab-res li {
-      border-bottom: 1px solid var(--rule);
-    }
-
-    .ab-res a,
-    .ab-res li:first-child a {
-      padding: 16px 12px 16px 0;
+    .po-res {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 640px) {
-    .ab {
-      padding: 40px 20px 8px 28px;
+  @media (max-width: 600px) {
+    /* the date sits over the name, beside a smaller drawing */
+    .po-exp li {
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 0 16px;
     }
 
-    .ab-nums--top {
-      display: none;
+    .po-exp li > :global(.lg) {
+      grid-row: 1 / span 2;
+    }
+
+    .po-exp li :global(.lg),
+    .po-tools > li > :global(.lg) {
+      width: 48px;
+      height: 48px;
+    }
+
+    .po-exp li :global(.lg svg),
+    .po-tools > li > :global(.lg svg) {
+      width: 34px;
+      height: 34px;
+    }
+
+    .po-exp li:not(:last-child)::after {
+      top: 64px;
+      left: 24px;
+    }
+
+    .po-tools > li {
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 0 12px;
+      padding: 16px 12px;
+    }
+
+    .po-res {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .po-kanji {
+      font-size: 13px;
+    }
+
+    .po-subs {
+      gap: 0 16px;
+    }
+
+    .po-photo img {
+      aspect-ratio: 1.6;
+    }
+
+    .po-end {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .po-photo,
+    .po-photo img,
+    .po-exp li,
+    .po-tools > li,
+    .po-tags li,
+    .po-res,
+    .po-sign path {
+      transition: none;
     }
   }
 </style>

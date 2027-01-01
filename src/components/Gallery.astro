@@ -1,14 +1,14 @@
 ---
 // The /gallery/ page: a wall of prints on squared paper, after a poster Jeya
-// chose. Every picture is drawn here as dots of one ink; pointing at one brings
-// its colour up, and a click opens it large.
+// chose. The pictures are shown sharp and in colour. They arrive when they are
+// scrolled to, drift a little with the page, lean towards the pointer, and grow
+// out of their square when opened.
 //
 // Photos dropped into src/assets/gallery/ take the places of the rectangular
 // pictures, newest name first; any left over are printed below the wall.
 import { getImage } from 'astro:assets';
 import { getProjects, url } from '../lib/site';
 import { MARK } from '../lib/mark.mjs';
-import me from '../assets/me/me.webp';
 import desk from '../assets/blog/desk.jpg';
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../content/projects/*/*.{jpg,jpeg,png,webp}', { eager: true });
@@ -38,7 +38,7 @@ interface Slot {
 }
 
 const slots: Slot[] = [
-  { pic: me, at: [8, 2, 2, 4], ph: [6, 1, 2, 4], cut: true, title: 'Me', caption: 'A drawing of me with a coffee.', href: url('/about/'), to: 'About me' },
+  { pic: 'deadeye-vr/cover.jpg', at: [7, 2, 3, 3], ph: [5, 3, 3, 2] },
   { pic: 'air-mouse/model.png', at: [11, 2, 3, 2], ph: [1, 3, 4, 2], cut: true },
   { pic: desk, at: [1, 4, 3, 2], ph: [1, 5, 3, 2], title: 'The desk', caption: 'Where the posts get written.', href: url('/blog/'), to: 'The blog' },
   { pic: 'fox-manager/cover.png', at: [11, 4, 2, 2], ph: [4, 5, 3, 2], pos: 0.1 },
@@ -111,39 +111,41 @@ const more = (
 
   <div class="wall">
     {words.map((w) => (
-      <p class:list={['say', { 'say--mid': w.centred }]} style={area(w.at, w.ph)}>
-        {w.lines.map((l) => <span>{l}</span>)}
+      <p class:list={['say', { 'say--mid': w.centred }]} style={area(w.at, w.ph)} data-in>
+        {w.lines.map((l, n) => (
+          <span style={`--n:${n}`}><span>{l}</span></span>
+        ))}
       </p>
     ))}
 
     {wall.map((t) => (
       <button
         type="button"
-        class:list={['tile', { 'tile--cut': t.cut }]}
-        style={`${area(t.at, t.ph)};--pos:${t.pos * 100}%`}
+        class:list={['tile', { 'tile--cut': t.cut, 'tile--key': t.key, 'tile--named': t.title && t.at[2] > 1 }]}
+        style={`${area(t.at, t.ph)};--pos:${t.pos * 100}%;--d:${(t.at[0] - 1) * 45}ms`}
         data-full={t.full}
         data-title={t.title}
         data-caption={t.caption}
         data-href={t.href}
         data-to={t.to}
-        data-pos={t.pos}
-        data-cut={t.cut ? '' : undefined}
-        data-key={t.key ? '' : undefined}
         aria-label={t.title ? `Open picture: ${t.title}` : 'Open picture'}
+        data-in
       >
-        <img src={t.thumb} alt="" decoding="async" draggable="false" />
-        <canvas aria-hidden="true" />
+        <span class="face">
+          <img src={t.thumb} alt="" decoding="async" draggable="false" />
+          {t.title && t.at[2] > 1 && <span class="name" aria-hidden="true">{t.title}</span>}
+        </span>
       </button>
     ))}
 
     {marks.map((m) => (
-      <span class="stamp" style={area(m.at, m.ph)} aria-hidden="true">
-        <svg viewBox="-6 -6 116 100">{MARK.map((d) => <path d={d} />)}</svg>
+      <span class="stamp" style={area(m.at, m.ph)} aria-hidden="true" data-in>
+        <svg viewBox="-6 -6 116 100">{MARK.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}</svg>
       </span>
     ))}
 
     {kanji.map((k) => (
-      <span class="stamp stamp--ink" style={area(k.at, k.ph)} lang="ja" role="img" aria-label={`${k.text}, ${k.reading}`}>
+      <span class="stamp stamp--ink" style={area(k.at, k.ph)} lang="ja" role="img" aria-label={`${k.text}, ${k.reading}`} data-in>
         {k.text}
       </span>
     ))}
@@ -153,17 +155,17 @@ const more = (
 
   {more.length > 0 && (
     <div class="wall wall--more">
-      {more.map((t) => (
-        <button type="button" class="tile" data-full={t.full} data-pos="0.5" aria-label="Open picture">
-          <img src={t.thumb} alt="" loading="lazy" decoding="async" draggable="false" />
-          <canvas aria-hidden="true" />
+      {more.map((t, i) => (
+        <button type="button" class="tile" style={`--d:${(i % 3) * 90}ms`} data-full={t.full} aria-label="Open picture" data-in>
+          <span class="face">
+            <img src={t.thumb} alt="" loading="lazy" decoding="async" draggable="false" />
+          </span>
         </button>
       ))}
     </div>
   )}
 
-  <p class="gal-note gal-note--point">Point at a picture to see its colour. Click to open it.</p>
-  <p class="gal-note gal-note--touch">Tap a picture to see it in colour.</p>
+  <p class="gal-note">Open any picture to see it large.</p>
 
   <dialog class="view" data-view aria-label="Picture">
     <div class="view-bar">
@@ -179,7 +181,6 @@ const more = (
     </p>
   </dialog>
 </section>
-
 <script>
   const gal = document.querySelector<HTMLElement>('.gal');
   const view = document.querySelector<HTMLDialogElement>('[data-view]');
@@ -187,141 +188,47 @@ const more = (
   if (gal && view) {
     const tiles = [...gal.querySelectorAll<HTMLButtonElement>('.tile')];
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const INK = [20, 19, 15];
-    const PAPER = [233, 229, 218];
-    const prints = new Map<HTMLElement, ImageData>();
 
-    // the picture as dots: greyscale, levels stretched, then error diffusion
-    const print = (tile: HTMLElement) => {
-      const img = tile.querySelector('img')!;
-      const canvas = tile.querySelector('canvas')!;
-      const box = tile.getBoundingClientRect();
-      if (!img.naturalWidth || !box.width) return;
-      const cut = 'cut' in tile.dataset;
-      // the objects have thin parts, so their dots are finer and their greys darker
-      const dot = cut ? 1.4 : 2;
-      const w = Math.max(16, Math.round(box.width / dot));
-      const h = Math.max(16, Math.round(box.height / dot));
-      canvas.width = w;
-      canvas.height = h;
-      const g = canvas.getContext('2d', { willReadFrequently: true });
-      if (!g) return;
-      const scale = (cut ? Math.min : Math.max)(w / img.naturalWidth, h / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      g.drawImage(img, (w - dw) * Number(tile.dataset.pos ?? 0.5), (h - dh) / 2, dw, dh);
-      const data = g.getImageData(0, 0, w, h);
-      const px = data.data;
-
-      const light = new Float32Array(w * h);
-      const solid = new Uint8Array(w * h);
-      const counts = new Uint32Array(256);
-      const keyed = 'key' in tile.dataset;
-      let total = 0;
-      for (let i = 0; i < light.length; i++) {
-        const [r, gr, b, a] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3]];
-        light[i] = 0.299 * r + 0.587 * gr + 0.114 * b;
-        solid[i] = a > 127 && !(keyed && Math.min(r, gr, b) > 236) ? 1 : 0;
-        if (solid[i]) {
-          counts[Math.round(light[i])]++;
-          total++;
-        }
-      }
-      // ignore the darkest and lightest hundredth when stretching
-      let low = 0;
-      let high = 255;
-      for (let seen = 0; low < 255 && (seen += counts[low]) < total * 0.01; ) low++;
-      for (let seen = 0; high > 0 && (seen += counts[high]) < total * 0.01; ) high--;
-      const span = Math.max(40, high - low);
-      for (let i = 0; i < light.length; i++) {
-        light[i] = 255 * Math.pow(Math.min(1, Math.max(0, (light[i] - low) / span)), cut ? 1.5 : 0.85);
-      }
-
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = y * w + x;
-          if (!solid[i]) {
-            px[i * 4 + 3] = 0;
-            continue;
+    /* ── arriving: each square waits until it is scrolled to ── */
+    if (!calm) {
+      const seen = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            e.target.classList.remove('wait');
+            seen.unobserve(e.target);
           }
-          const on = light[i] >= 128;
-          const error = light[i] - (on ? 255 : 0);
-          if (x + 1 < w) light[i + 1] += (error * 7) / 16;
-          if (y + 1 < h) {
-            if (x > 0) light[i + w - 1] += (error * 3) / 16;
-            light[i + w] += (error * 5) / 16;
-            if (x + 1 < w) light[i + w + 1] += error / 16;
-          }
-          const c = on ? PAPER : INK;
-          px[i * 4] = c[0];
-          px[i * 4 + 1] = c[1];
-          px[i * 4 + 2] = c[2];
-          px[i * 4 + 3] = 255;
-        }
-      }
-      g.putImageData(data, 0, 0);
-      prints.set(tile, data);
-      tile.classList.add('printed');
-      tile.classList.remove('lit');
-    };
-
-    const ready = (tile: HTMLElement) => {
-      const img = tile.querySelector('img')!;
-      if (img.complete) print(tile);
-      else img.addEventListener('load', () => print(tile), { once: true });
-    };
-    tiles.forEach(ready);
-
-    let width = innerWidth;
-    let later = 0;
-    addEventListener('resize', () => {
-      if (innerWidth === width) return;
-      width = innerWidth;
-      clearTimeout(later);
-      later = window.setTimeout(() => tiles.forEach(print), 200);
-    });
-
-    // the colour comes up in small squares, and goes the same way
-    const running = new Map<HTMLElement, number>();
-    const develop = (tile: HTMLElement, colour: boolean) => {
-      const data = prints.get(tile);
-      const canvas = tile.querySelector('canvas')!;
-      const g = canvas.getContext('2d');
-      if (!data || !g) return;
-      cancelAnimationFrame(running.get(tile) ?? 0);
-      tile.classList.add('lit');
-      const size = 6;
-      const blocks: [number, number][] = [];
-      for (let y = 0; y < canvas.height; y += size) for (let x = 0; x < canvas.width; x += size) blocks.push([x, y]);
-      for (let i = blocks.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [blocks[i], blocks[j]] = [blocks[j], blocks[i]];
-      }
-      let done = 0;
-      const start = performance.now();
-      const step = (now: number) => {
-        const until = calm ? blocks.length : Math.ceil(blocks.length * Math.min(1, (now - start) / 320));
-        for (; done < until; done++) {
-          const [x, y] = blocks[done];
-          if (colour) g.clearRect(x, y, size, size);
-          else g.putImageData(data, 0, 0, x, y, size, size);
-        }
-        if (done < blocks.length) running.set(tile, requestAnimationFrame(step));
-        else if (!colour) tile.classList.remove('lit');
-      };
-      running.set(tile, requestAnimationFrame(step));
-    };
-    for (const tile of tiles) {
-      tile.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && develop(tile, true));
-      tile.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && develop(tile, false));
-      tile.addEventListener('focus', () => tile.matches(':focus-visible') && develop(tile, true));
-      tile.addEventListener('blur', () => tile.classList.contains('lit') && develop(tile, false));
+        },
+        { rootMargin: '0px 0px -6% 0px' },
+      );
+      const parts = [...gal.querySelectorAll<HTMLElement>('[data-in]')];
+      for (const el of parts) el.classList.add('wait');
+      // one frame with everything waiting, so the first screen is seen arriving
+      requestAnimationFrame(() => requestAnimationFrame(() => parts.forEach((el) => seen.observe(el))));
     }
 
-    /* ── one picture, large ── */
+    /* ── the square under the pointer leans towards it ── */
+    if (!calm && matchMedia('(hover: hover)').matches) {
+      for (const tile of tiles) {
+        tile.addEventListener('pointermove', (e) => {
+          const r = tile.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          tile.style.setProperty('--x', x.toFixed(3));
+          tile.style.setProperty('--y', y.toFixed(3));
+        });
+        tile.addEventListener('pointerleave', () => {
+          tile.style.removeProperty('--x');
+          tile.style.removeProperty('--y');
+        });
+      }
+    }
+
+    /* ── one picture, large: it grows out of its square and goes back ── */
     const $ = <T extends HTMLElement>(k: string) => view.querySelector<T>(`[data-view-${k}]`)!;
     const img = $<HTMLImageElement>('img');
     const link = $<HTMLAnchorElement>('link');
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
     let at = 0;
 
     const show = (i: number) => {
@@ -336,26 +243,81 @@ const more = (
       link.textContent = d.to ?? '';
     };
 
-    gal.addEventListener('click', (e) => {
+    /** how the large picture would have to be moved to sit on its square */
+    const onTile = () => {
+      const from = tiles[at].getBoundingClientRect();
+      const box = img.getBoundingClientRect();
+      if (!img.naturalWidth || from.bottom < 0 || from.top > innerHeight) return null;
+      const width = Math.min(box.width, (box.height * img.naturalWidth) / img.naturalHeight);
+      const x = from.left + from.width / 2 - (box.left + box.width / 2);
+      const y = from.top + from.height / 2 - (box.top + box.height / 2);
+      return `translate(${x}px, ${y}px) scale(${from.width / width})`;
+    };
+
+    const fly = async (back: boolean) => {
+      const there = onTile();
+      if (!there) return;
+      view.classList.add('flying');
+      const frames = [{ transform: there }, { transform: 'none' }];
+      if (back) frames.reverse();
+      await img.animate(frames, { duration: back ? 300 : 460, easing: ease, fill: back ? 'forwards' : 'none' }).finished;
+      view.classList.remove('flying');
+    };
+
+    gal.addEventListener('click', async (e) => {
       const t = (e.target as Element).closest<HTMLButtonElement>('.tile');
       if (!t) return;
       show(tiles.indexOf(t));
       view.showModal();
+      if (calm) return;
+      img.style.visibility = 'hidden';
+      await img.decode().catch(() => {});
+      img.style.visibility = '';
+      fly(false);
     });
+
+    let closing = false;
+    const close = async () => {
+      if (closing) return;
+      closing = true;
+      if (!calm) await fly(true);
+      view.close();
+      closing = false;
+    };
+
+    const step = (by: number) => {
+      show(at + by);
+      if (calm) return;
+      img.animate(
+        [
+          { opacity: 0, transform: `translateX(${by * 56}px)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 320, easing: ease },
+      );
+    };
+
     view.addEventListener('click', (e) => {
       const el = e.target as Element;
-      const step = el.closest<HTMLElement>('[data-view-step]');
-      if (step) show(at + Number(step.dataset.viewStep));
-      else if (el === view || el.closest('[data-view-close]')) view.close();
+      const by = el.closest<HTMLElement>('[data-view-step]');
+      if (by) step(Number(by.dataset.viewStep));
+      else if (el === view || el.closest('[data-view-close]')) close();
     });
     view.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') show(at + 1);
-      if (e.key === 'ArrowLeft') show(at - 1);
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
     });
-    view.addEventListener('close', () => img.removeAttribute('src'));
+    view.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      close();
+    });
+    view.addEventListener('close', () => {
+      img.getAnimations().forEach((a) => a.cancel());
+      view.classList.remove('flying');
+      img.removeAttribute('src');
+    });
   }
 </script>
-
 <style is:global>
   /* the whole page is the printed sheet, header included */
   html:has(body.prints) {
@@ -387,23 +349,7 @@ const more = (
   }
 
   body.prints {
-    position: relative;
     background: none;
-  }
-
-  /* the speckle of the print, over the whole sheet */
-  body.prints::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 40;
-    pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.43 0 0 0 0 0.37 14 0 0 0 -8.8'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
-    opacity: 0.55;
-  }
-
-  html[data-theme='dark'] body.prints::after {
-    opacity: 0.25;
   }
 </style>
 
@@ -424,6 +370,7 @@ const more = (
   .wall {
     --cols: 13;
     --cell: min(68px, calc((100vw - 48px) / var(--cols)));
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     display: grid;
     grid-template-columns: repeat(var(--cols), var(--cell));
     grid-auto-rows: var(--cell);
@@ -441,6 +388,7 @@ const more = (
     grid-row: var(--r) / span var(--h);
   }
 
+  /* ── the words, each on its own strip of paper ── */
   .say {
     display: flex;
     flex-direction: column;
@@ -458,67 +406,207 @@ const more = (
     justify-self: start;
   }
 
-  .say span {
+  .say > span {
+    overflow: clip;
     padding: 0.04em 0.14em 0.02em;
     background: var(--paper);
+    transition: clip-path 0.6s var(--ease-out) calc(var(--n) * 120ms);
+    clip-path: inset(0);
   }
 
+  .say > span > span {
+    display: block;
+    transition: translate 0.7s var(--ease-out) calc(var(--n) * 120ms + 120ms);
+  }
+
+  .say.wait > span {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .say.wait > span > span {
+    translate: 0 110%;
+  }
+
+  /* ── a picture ── */
   .tile {
+    --x: 0;
+    --y: 0;
     position: relative;
     z-index: 1;
     margin: 1px 0 0 1px;
     padding: 0;
     border: 0;
-    background: #e9e5da;
+    background: none;
     cursor: pointer;
-    overflow: hidden;
+    perspective: 700px;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .tile img,
-  .tile canvas {
+  /* the face moves, the square it sits in keeps still under the pointer */
+  .face {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    display: block;
+    overflow: clip;
+    background: #e9e5da;
+    clip-path: inset(0);
+    transition:
+      transform 0.3s var(--ease-out),
+      clip-path 0.9s var(--ease-out) var(--d);
   }
 
-  .tile img {
+  .face img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     object-position: var(--pos, 50%) 50%;
-    /* what is seen before, or without, the printing */
-    filter: grayscale(1) contrast(1.15);
+    transition:
+      scale 1.3s var(--ease-out) var(--d),
+      transform 0.3s var(--ease-out);
   }
 
   .tile--cut img {
     object-fit: contain;
   }
 
-  .tile canvas {
-    image-rendering: pixelated;
+  /* a white background becomes the paper */
+  .tile--key img {
+    mix-blend-mode: multiply;
   }
 
-  .tile.printed img {
-    filter: none;
+  .tile.wait .face {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  .tile.wait img {
+    scale: 1.4;
+  }
+
+  .tile--cut.wait .face {
+    clip-path: inset(0);
+    background: transparent;
+  }
+
+  .tile--cut.wait img {
+    scale: 0.6;
     opacity: 0;
   }
 
-  .tile.printed.lit img {
-    opacity: 1;
+  .tile--cut img {
+    transition:
+      scale 0.9s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d),
+      opacity 0.4s var(--d),
+      transform 0.3s var(--ease-out);
   }
 
   .tile:focus-visible {
-    z-index: 2;
+    z-index: 3;
+    outline: none;
+  }
+
+  .tile:focus-visible .face {
     outline: 3px solid var(--ink);
     outline-offset: 2px;
   }
 
+  .name {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 4px 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 clamp(10px, calc(var(--cell) * 0.18), 13px) / 1.3 var(--sans);
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    translate: 0 101%;
+    transition: translate 0.35s var(--ease-out);
+  }
+
+  .tile:focus-visible .name {
+    translate: 0 0;
+  }
+
+  @media (hover: hover) {
+    .tile:hover {
+      z-index: 3;
+    }
+
+    .tile:hover .face {
+      outline: 3px solid var(--paper);
+      transform: scale(1.14) rotateX(calc(var(--y) * -14deg)) rotateY(calc(var(--x) * 14deg));
+    }
+
+    .tile:hover .face img {
+      transform: scale(1.06) translate(calc(var(--x) * -8px), calc(var(--y) * -8px));
+    }
+
+    .tile--cut:hover .face img {
+      transform: scale(1.1) translate(calc(var(--x) * 14px), calc(var(--y) * 14px - 4px)) rotate(calc(var(--x) * 8deg));
+    }
+
+    .tile:hover .name {
+      translate: 0 0;
+    }
+  }
+
+  /* the pictures drift inside their squares as the page goes by, and the loose
+     objects float over the paper */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+      .tile:not(.tile--cut) img {
+        scale: 1.12;
+        animation: drift linear both;
+        animation-timeline: view();
+      }
+
+      .tile:not(.tile--cut).wait img {
+        scale: 1.4;
+      }
+
+      .tile--cut img {
+        animation: float linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+
+  @keyframes drift {
+    from {
+      translate: 0 -5%;
+    }
+    to {
+      translate: 0 5%;
+    }
+  }
+
+  @keyframes float {
+    from {
+      translate: 0 14px;
+    }
+    to {
+      translate: 0 -14px;
+    }
+  }
+
+  /* ── the small squares ── */
   .stamp {
     z-index: 1;
     display: grid;
     place-items: center;
     margin: 1px 0 0 1px;
     background: var(--paper);
+    transition:
+      scale 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) 0.35s,
+      rotate 0.8s var(--ease-out) 0.35s;
+  }
+
+  .stamp.wait {
+    scale: 0;
+    rotate: -90deg;
   }
 
   .stamp svg {
@@ -528,6 +616,16 @@ const more = (
     stroke-width: 6;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .stamp svg path {
+    stroke-dasharray: 1 1;
+    transition: stroke-dashoffset 0.4s ease-out calc(0.6s + var(--i) * 90ms);
+  }
+
+  .stamp.wait svg path {
+    stroke-dashoffset: 1;
+    transition: none;
   }
 
   .stamp--ink {
@@ -568,20 +666,6 @@ const more = (
     color: var(--ink-2);
   }
 
-  .gal-note--touch {
-    display: none;
-  }
-
-  @media (hover: none) {
-    .gal-note--point {
-      display: none;
-    }
-
-    .gal-note--touch {
-      display: block;
-    }
-  }
-
   @media (max-width: 720px) {
     .wall {
       --cols: 7;
@@ -617,10 +701,21 @@ const more = (
     color: var(--ink);
   }
 
-  .view::backdrop {
-    background: rgb(10 9 7 / 0.6);
+  /* the picture crosses the edge of the box on its way in and out */
+  .view.flying {
+    overflow: visible;
   }
 
+  .view::backdrop {
+    background: rgb(10 9 7 / 0.6);
+    animation: fade 0.35s ease both;
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
   .view-bar {
     display: flex;
     align-items: center;

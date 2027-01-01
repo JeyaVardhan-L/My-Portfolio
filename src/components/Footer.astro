@@ -1,14 +1,12 @@
 ---
 // The bottom of every page: how to reach Jeya, then the small print, set on a
-// picture. The gallery's is that engraving printed in two inks, made by
-// scripts/print-footer.mjs. Elsewhere, with art, that is the engraving, printed as a night sea whose top is a
-// line of crests; without it (blog and projects) it is a moving picture whose
-// leaves make the edge (src/scripts/scene.ts). The words sit straight on the
-// picture. A value left empty in src/site.ts is left out.
+// picture. With art, that is the engraving, printed as a night sea whose top is a
+// line of crests; without it (blog, projects and gallery) it is a moving picture
+// whose leaves make the edge (src/scripts/scene.ts). The words sit straight on
+// the picture. A value left empty in src/site.ts is left out.
 import Art from './Art.astro';
 import Btn from './Btn.astro';
 import footerArt from '../assets/art/footer.jpg';
-import printArt from '../assets/art/print-footer.png?url';
 import { SITE } from '../site';
 import { url } from '../lib/site';
 import crest from '../assets/art/crest.svg?url';
@@ -28,8 +26,9 @@ interface Props {
 }
 
 const { art: engraved = true } = Astro.props;
-const print = Astro.url.pathname.includes('/gallery');
-const art = engraved && !print;
+// the gallery ends the way the blog does, headline and all
+const gallery = Astro.url.pathname.includes('/gallery');
+const art = engraved && !gallery;
 
 // shares of the picture's height, from its top: the white paper ends at `cut`,
 // the leaves down to `to` can repeat, and `shade` darkens them under the words
@@ -62,12 +61,12 @@ const pages = [
 ---
 
 <footer
-  class:list={['ft', print ? 'ft--print' : art ? 'ft--art' : 'ft--scene']}
-  style={print ? `--print-art:url("${printArt}")` : art ? `--crest:url("${crest}")` : `--cut:${scene.cut}`}
+  class:list={['ft', art ? 'ft--art' : 'ft--scene', { 'ft--blog': gallery }]}
+  style={art ? `--crest:url("${crest}")` : `--cut:${scene.cut}`}
 >
   {art && <Art src={footerArt} variant="footer" />}
   {
-    !art && !print && (
+    !art && (
       <div
         class="ft-scene"
         data-scene
@@ -129,7 +128,7 @@ const pages = [
   </div>
   <div class="ft-fine label">
     <span>© {new Date().getFullYear()} {SITE.fullName}</span>
-    {(art || print) && <span>{SITE.art.footer}</span>}
+    {art && <span>{SITE.art.footer}</span>}
   </div>
   </div>
 </footer>
@@ -144,7 +143,6 @@ const pages = [
   /* on a picture, the words are in light ink; the moving picture is only dark
      once it has been drawn */
   .ft.ft--art,
-  .ft.ft--print,
   .ft.ft--scene:global(.is-drawn) {
     --ink: #f3f1ea;
     --ink-2: #e1e6ee;
@@ -160,40 +158,6 @@ const pages = [
     position: relative;
     padding-top: var(--fade);
     scroll-margin-top: 0;
-  }
-
-  /* ── the gallery's: the sea as dots of ink, its own shapes for an edge ── */
-  .ft--print {
-    /* the picture is 960 by 560, drawn with every dot two pixels wide */
-    --dots: 1920px;
-    --deep: #14130f;
-    image-rendering: pixelated;
-    background-image: var(--print-art), linear-gradient(to bottom, transparent calc(var(--dots) * 0.58), var(--deep) 0);
-    background-position: 50% 0, 0 0;
-    background-size: var(--dots) auto, auto;
-    background-repeat: repeat-x, repeat;
-  }
-
-  @media (max-width: 720px) {
-    .ft--print {
-      --dots: 960px;
-    }
-  }
-
-  .ft--print .ft-on {
-    padding-top: clamp(190px, 22vw, 300px);
-    padding-bottom: 48px;
-    /* the words stay clear of the foam */
-    text-shadow: 0 0 4px var(--deep), 0 0 8px var(--deep), 0 0 16px var(--deep);
-  }
-
-  .ft--print .ft-on :global(.btn) {
-    text-shadow: none;
-  }
-
-  .ft--print .ft-ways :global(.label),
-  .ft--print .ft-note {
-    color: var(--ink-2);
   }
 
   /* ── the engraving, printed as a night sea ── */
@@ -350,6 +314,29 @@ const pages = [
     .ft--scene .ft-on {
       padding-bottom: calc(var(--pic) * 0.46);
     }
+  }
+
+  /* set like the blog's footer (see html.paper in styles/blog.css) */
+  .ft--blog {
+    --serif: var(--sans);
+  }
+
+  .ft--blog .ft-name {
+    letter-spacing: -0.05em;
+  }
+
+  .ft--blog .ft-name span {
+    letter-spacing: 0;
+  }
+
+  .ft--blog .ft-title {
+    font-weight: 430;
+    letter-spacing: -0.046em;
+    text-transform: lowercase;
+  }
+
+  .ft--blog .ft-line {
+    font-style: normal;
   }
 
   .ft-contact {

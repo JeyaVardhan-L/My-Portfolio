@@ -27,8 +27,9 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Its picture | `src/assets/blog/<slug>.jpg` (or .png, .webp) |
 | Blog home page picture | `src/assets/blog/desk.jpg` |
 | Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
-| "About me" at the top of the home page | `src/content/about.md` |
-| The drawing of Jeya beside it | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right). The other side of its card is the mark |
+| "About me" at the top of the home page | `src/content/about.md`; words between `*asterisks*` turn italic as the line appears |
+| Text that sets itself word by word | `src/components/Kinetic.astro` (the name and bio, the home headings, the About headline) |
+| The drawing of Jeya beside it (home page only) | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right). The other side of its card is the mark |
 | Projects page pictures, one per tab | `src/assets/projects/`: `home.jpg` (all), `users.jpg` + `users.mp4` (real users), `hardware.jpg`, `software.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
@@ -39,8 +40,8 @@ changes: edit Markdown, images and `src/site.ts` only.
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
 | The print wall on `/gallery/` | `src/components/Gallery.astro`: which picture sits where, and the three lines of text |
 | Photos for the wall | `src/assets/gallery/` (any .jpg/.png/.webp). They take the places of the rectangular project pictures, newest name first; the rest are printed below |
-| The gallery footer picture | `src/assets/art/print-footer.png`, made from any picture with `node scripts/print-footer.mjs <picture>` |
-| The About page | `src/pages/about.astro` (experience, tools, achievements); its opening lines are `src/content/about.md` |
+| The About page | `src/pages/about.astro` (experience, tools, achievements, the desk photo); its two small lines are `src/content/about.md` |
+| The small moving drawings beside each job and tool group | `src/components/Logo.astro`: one per name, drawn for this site. A new job or group needs a new drawing there and its `logo:` in `about.astro` |
 | Drawings you can play with (home page) | `src/components/figures/`, all built on `src/scripts/stage.ts` |
 | A project's home page clip | `src/content/projects/<slug>/clip.mp4`, with its first frame as `clip.jpg` |
 | The link preview (the card shown when the address is shared) | `public/og.png`, 1200×630 |
@@ -189,7 +190,7 @@ real ones. Commit as `Add inspiration`.
   same engravings printed in cobalt. The page keeps one background from top to
   bottom: no dark or inverted bands, apart from the footer pictures. Only the Inspiration page is a dark room.
   No other colours, except inside project pictures and clips, on the About
-  page's blue mat and on the gallery's cream and ink sheet.
+  page's charcoal and red, and on the gallery's cream and ink sheet.
 - Engravings are plain black-on-white greyscale images; CSS blend modes turn
   them blue (`.art` in `src/styles/global.css`). To swap one, use a public-domain
   (or CC BY, credited) engraving or aquatint: calm scenery (coast, hills,
@@ -205,10 +206,19 @@ real ones. Commit as `Add inspiration`.
   is a still picture with the same button. Its colours stay the same in dark
   mode.
 - "About me" is at the top of the home page. `/about/` is the longer page, after
-  a picture Jeya chose: sheets of paper on a blue cutting mat with a white grid,
-  numbers round the edge, a pencil and a steel rule, a serif face for the text
-  and a few Japanese words. Experience there is only what Jeya confirmed, and
-  no job is made to sound bigger than it was.
+  a poster Jeya chose: charcoal squared paper in both themes, a centred headline
+  that mixes a red italic serif with tight white letters, the two sentences of
+  the bio small and staggered, one wide photo, a line of small capitals, then
+  experience, tools and results in IBM Plex Mono with a few Japanese words, and
+  the JE/YA mark as a signature. Each job and each tool group has its own small
+  line drawing that moves when first seen and when pointed at, never in a loop.
+  They are our own marks, not the logos of Python, ROS and the rest. Jobs run
+  down a line, tools sit in four cells with one tag each. Experience there is only what Jeya confirmed, and no job is made to
+  sound bigger than it was.
+- The name and bio set themselves after a clip Jeya chose: words drop into
+  place one by one, the words between asterisks turn italic a letter at a time,
+  and the mark opens between the two sentences. Once, when first seen; pointing
+  at the bio runs the italic again. With reduced motion it is simply there.
 - The projects page is centred, not the blog's poster: the headline and one
   sentence, the picture, then one bar of four filters (all, real users,
   hardware, software, each with its count; the chosen one is filled) and the
@@ -227,10 +237,12 @@ real ones. Commit as `Add inspiration`.
 - Home only introduces the blog: one sentence, a button to `/blog/` and a strip
   of post pictures that opens on hover (a plain list on touch screens).
 - The gallery, `/gallery/`, is one printed poster, after a reference Jeya
-  chose: speckled cream paper, a grid of squares, pictures drawn as dots of one
-  ink in scattered cells, and three short lines of bold capitals. Pointing at a
-  picture brings its colour up. Its footer is printed the same way. In dark
-  mode the sheet is dark and the pictures keep their print colours.
+  chose: cream paper, a grid of squares and three short lines of bold capitals.
+  The pictures are sharp and in colour: Jeya asked for the dot printing and the
+  speckle to go. They arrive when scrolled to, drift inside their squares, lean
+  towards the pointer with their names, and grow out of their square when
+  opened. It ends with the blog's footer, headline and all. In dark mode the
+  sheet is dark.
 - The blog has its own look, copied from one reference poster Jeya chose: white
   squared paper, near-black olive ink, Inter Tight for everything, corner marks
   and short black dashes. The project pages use the same look. `Poster.astro`
@@ -247,17 +259,18 @@ real ones. Commit as `Add inspiration`.
   the JE/YA mark, which writes itself out (again on hover), and another turns
   it back. No card is drawn on either side: the mark is larger than the
   drawing is wide and sits straight on the page. It never loops, and it is not
-  used on the opening screen or the link preview.
+  used on the opening screen or the link preview. It is on the home page only:
+  Jeya asked for it not to be repeated on About or in the gallery.
 - Every page ends with "Contact me": "Book a call" first, then email, and a
   list of every way to reach Jeya. The words sit straight on the footer picture,
   with no box or band behind them, in light text in either theme. Every footer's
   top edge is uneven and made of its own picture, never a straight fade.
-  On the gallery it is the sea engraving printed in two inks. Elsewhere that
-  picture is the engraving printed as a night sea, with curling
-  crests that drift as the reader scrolls (they hold still on touch screens). On blog and project pages it is a
-  video Jeya made: the white paper is cut away as it plays, so the leaves are
-  the edge and the page shows between them. The leaves are shaded under the
-  words, and the middle is left to the cat, the duck or the wheel.
+  On most pages that picture is the engraving printed as a night sea, with
+  curling crests that drift as the reader scrolls (they hold still on touch
+  screens). On blog, gallery and project pages it is a video Jeya made: the
+  white paper is cut away as it plays, so the leaves are the edge and the page
+  shows between them. The leaves are shaded under the words, and the middle is
+  left to the cat, the duck or the wheel.
 - The site is silent. Jeya asked for the sound switch to be removed.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
