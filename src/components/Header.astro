@@ -1,4 +1,10 @@
 ---
+// The top of every page: the mark, the four places to go (each with its own
+// small symbol) and the light/dark switch. A small rocket stands on the line
+// under the page you are on. It hops to whatever you point at and back, and
+// when a page opens it flies over from where it was. With reduced motion it
+// only stands there.
+import Glyph from './Glyph.astro';
 import { MARK } from '../lib/mark.mjs';
 import { url } from '../lib/site';
 import { SITE } from '../site';
@@ -6,19 +12,19 @@ import { SITE } from '../site';
 const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
 const path = Astro.url.pathname.slice(base.length) || '/';
 const links = [
-  { href: '/projects/', label: 'Projects' },
-  { href: '/blog/', label: 'Blog' },
-  { href: '/gallery/', label: 'Gallery' },
-  { href: '/about/', label: 'About' },
-];
+  { href: '/projects/', label: 'Projects', glyph: 'build' },
+  { href: '/blog/', label: 'Blog', glyph: 'page' },
+  { href: '/gallery/', label: 'Gallery', glyph: 'frame' },
+  { href: '/about/', label: 'About', glyph: 'person' },
+] as const;
 
 // A box round a name, a little crooked, running past where it started. It is
-// sized from the name (IBM Plex Mono, 11px), so the pen keeps its weight.
+// sized from the symbol and the name, so the pen keeps its weight.
 const box = (label: string) => {
-  const w = Math.round(label.length * 6.93) + 18;
+  const w = Math.round(label.length * 7.6) + 40;
   return {
-    view: `0 0 ${w} 27`,
-    d: `M3 5.5C${w * 0.3} 3.2 ${w * 0.68} 2.2 ${w - 2.5} 3.4C${w - 3.6} 10 ${w - 2.2} 18 ${w - 3} 24C${w * 0.7} 25.8 ${w * 0.32} 26.2 3.2 24.4C4.2 18 1.8 9 4.6 1.4`,
+    view: `0 0 ${w} 36`,
+    d: `M3 7C${w * 0.3} 4 ${w * 0.68} 2.6 ${w - 2.5} 4.4C${w - 3.8} 13 ${w - 2.2} 24 ${w - 3} 32C${w * 0.7} 34 ${w * 0.32} 34.6 3.2 32.6C4.4 24 1.8 12 4.8 2`,
   };
 };
 ---
@@ -34,6 +40,7 @@ const box = (label: string) => {
       {
         links.map((l) => (
           <a href={url(l.href)} aria-current={path.startsWith(l.href) ? 'page' : undefined}>
+            <Glyph name={l.glyph} rest />
             {l.label}
             <svg class="hd-box" viewBox={box(l.label).view} preserveAspectRatio="none" aria-hidden="true">
               <path d={box(l.label).d} pathLength="1" />
@@ -46,8 +53,125 @@ const box = (label: string) => {
       <span class="o o-light" aria-hidden="true">Light</span>
       <span class="o o-dark" aria-hidden="true">Dark</span>
     </button>
+    <span class="hd-ship" aria-hidden="true"><Glyph name="rocket" rest /></span>
   </div>
 </header>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('.hd-bar');
+
+  if (bar) {
+    const ship = bar.querySelector<HTMLElement>('.hd-ship')!;
+    const art = ship.querySelector<SVGElement>('.gl')!;
+    const nav = bar.querySelector<HTMLElement>('.hd-nav')!;
+    const brand = bar.querySelector<HTMLAnchorElement>('.hd-brand')!;
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const here: HTMLAnchorElement = links.find((a) => a.hasAttribute('aria-current')) ?? brand;
+
+    // under the middle of a name, on the line; for the mark, just past it. On a
+    // phone the names have their own row, so there it stands beside the mark
+    const spot = (el: HTMLElement): [number, number] => {
+      const b = bar.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (el !== brand) return [r.left - b.left + r.width / 2 - ship.offsetWidth / 2, 0];
+      return [r.right - b.left + 8, innerWidth > 720 ? 0 : r.bottom - b.bottom + 3];
+    };
+
+    let at: [number, number] = [0, 0];
+    const put = (to: [number, number]) => {
+      at = to;
+      ship.style.translate = `${to[0]}px ${to[1]}px`;
+    };
+
+    // it lifts, leans the way it is going, leans back to brake and stands again
+    const fly = (to: [number, number]) => {
+      // from wherever it is now, which may be in the air
+      let [x0, y0] = at;
+      if (ship.getAnimations().length) {
+        const now = getComputedStyle(ship).translate.split(' ').map(parseFloat);
+        [x0, y0] = [now[0], now[1] || 0];
+      }
+      const dx = to[0] - x0;
+      const dy = to[1] - y0;
+      const far = Math.hypot(dx, dy);
+      if (far < 2) return;
+      ship.getAnimations().forEach((a) => a.cancel());
+      put(to);
+      if (calm) return;
+      const side = Math.sign(dx) || 1;
+      const up = Math.min(13, 7 + far / 40);
+      const time = Math.min(900, 420 + far * 0.6);
+      // a point of the way: how far along, and how high over the straight line
+      const way = (k: number, lift: number) => `${x0 + dx * k}px ${y0 + dy * k - up * lift}px`;
+      ship.classList.add('fly');
+      art.classList.add('gl--on');
+      const flight = ship.animate(
+        [
+          { translate: way(0, 0), rotate: '0deg' },
+          { translate: way(0.16, 0.85), rotate: `${side * 28}deg`, offset: 0.24 },
+          { translate: way(0.52, 1), rotate: `${side * 40}deg`, offset: 0.5 },
+          { translate: way(0.86, 0.75), rotate: `${-side * 20}deg`, offset: 0.77 },
+          { translate: way(1, 0), rotate: '0deg' },
+        ],
+        { duration: time, easing: 'cubic-bezier(0.4, 0.05, 0.35, 1)' },
+      );
+      flight.onfinish = () => {
+        ship.classList.remove('fly');
+        art.classList.remove('gl--on');
+      };
+      // the way it came, in small squares that go out behind it
+      for (let i = 1; i < 10; i++) {
+        const k = i / 10;
+        const dot = document.createElement('i');
+        dot.className = 'hd-dot';
+        dot.style.translate = `${x0 + dx * k + 8}px ${y0 + dy * k - Math.sin(Math.PI * k) * up - 5}px`;
+        bar.append(dot);
+        dot.animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.15 }, { opacity: 0 }], {
+          duration: 520,
+          delay: k * time * 0.8,
+        }).onfinish = () => dot.remove();
+      }
+    };
+
+    let back = 0;
+    const point = (a: HTMLElement) => () => {
+      clearTimeout(back);
+      fly(spot(a));
+    };
+    const leave = () => {
+      clearTimeout(back);
+      back = window.setTimeout(() => fly(spot(here)), 600);
+    };
+    links.forEach((a) => {
+      a.addEventListener('pointerenter', point(a));
+      a.addEventListener('focus', point(a));
+      a.addEventListener('blur', leave);
+    });
+    nav.addEventListener('pointerleave', leave);
+
+    const start = () => {
+      let was: string | null = null;
+      try {
+        was = sessionStorage.getItem('ship');
+        sessionStorage.setItem('ship', here.getAttribute('href')!);
+      } catch {}
+      // from the page before; the first time, from the far end of the bar
+      const from = was === null ? links[links.length - 1] : ([brand, ...links].find((a) => a.getAttribute('href') === was) ?? here);
+      put(spot(from));
+      ship.style.opacity = '1';
+      back = window.setTimeout(() => fly(spot(here)), was === null ? 900 : 250);
+    };
+
+    const html = document.documentElement;
+    // behind the opening poster the page is not laid out, and must not be measured
+    if (html.classList.contains('opening') && !html.classList.contains('opening-go')) {
+      document.addEventListener('opening-go', () => setTimeout(start, 500), { once: true });
+    } else document.fonts.ready.then(start);
+
+    addEventListener('resize', () => put(spot(here)));
+  }
+</script>
 
 <style>
   .hd {
@@ -56,11 +180,12 @@ const box = (label: string) => {
   }
 
   .hd-bar {
+    position: relative;
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 12px 32px;
-    padding-block: 10px;
+    padding-block: 12px 18px;
     border-bottom: 1px solid var(--rule);
     font: 400 11px/1 var(--mono);
     letter-spacing: 0.03em;
@@ -69,6 +194,7 @@ const box = (label: string) => {
 
   .hd-brand {
     display: block;
+    justify-self: start;
   }
 
   .hd-mark {
@@ -86,13 +212,25 @@ const box = (label: string) => {
   .hd-nav {
     display: flex;
     justify-content: flex-end;
-    gap: clamp(22px, 2.6vw, 32px);
+    gap: clamp(22px, 2.8vw, 36px);
+    font: 400 15px/1 var(--sans);
+    letter-spacing: -0.005em;
+    text-transform: none;
   }
 
   .hd-nav a {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     text-decoration: none;
+    color: var(--ink-2);
+  }
+
+  .hd-nav a :global(.gl) {
+    width: 14px;
     color: var(--muted);
+    transition: color 0.25s;
   }
 
   .hd-nav a:hover,
@@ -100,15 +238,20 @@ const box = (label: string) => {
     color: var(--ink);
   }
 
+  .hd-nav a:hover :global(.gl),
+  .hd-nav a[aria-current='page'] :global(.gl) {
+    color: var(--blue);
+  }
+
   /* a box drawn by hand: round the page you are on, and round a name as you
      point at it */
   .hd-box {
     position: absolute;
-    top: -8px;
+    top: -10.5px;
     left: -9px;
     width: calc(100% + 18px);
     max-width: none;
-    height: 27px;
+    height: 36px;
     overflow: visible;
     fill: none;
     stroke: var(--blue);
@@ -135,7 +278,7 @@ const box = (label: string) => {
     transition: stroke-dashoffset 0.55s var(--ease);
   }
 
-  .hd-nav a[aria-current='page'] path {
+  .hd-nav a[aria-current='page'] .hd-box path {
     animation: hd-draw 0.7s var(--ease) 0.15s both;
   }
 
@@ -147,6 +290,37 @@ const box = (label: string) => {
     1% {
       opacity: 1;
     }
+  }
+
+  /* the rocket, standing on the line */
+  .hd-ship {
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    width: 18px;
+    color: var(--blue);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hd-ship :global(.gl) {
+    width: 18px;
+  }
+
+  /* the flame is lit only in the air */
+  .hd-ship:not(.fly) :global(.gl-flicker) {
+    opacity: 0;
+  }
+
+  .hd-bar :global(.hd-dot) {
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    width: 3px;
+    height: 3px;
+    background: var(--blue);
+    opacity: 0;
+    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -181,6 +355,22 @@ const box = (label: string) => {
   @media (max-width: 720px) {
     .hd-bar {
       grid-template-columns: 1fr auto;
+      gap: 10px 32px;
+      padding-block: 8px 18px;
+    }
+
+    .hd-box {
+      top: -8px;
+      height: 31px;
+    }
+
+    .hd-ship,
+    .hd-ship :global(.gl) {
+      width: 15px;
+    }
+
+    .hd-ship {
+      bottom: -2.5px;
     }
 
     .hd-nav a::after,
@@ -201,8 +391,17 @@ const box = (label: string) => {
     .hd-nav {
       grid-column: 1 / -1;
       grid-row: 2;
-      justify-content: flex-start;
-      padding-top: 6px;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 2px;
+    }
+
+    .hd-nav a {
+      gap: 6px;
+    }
+
+    .hd-nav a :global(.gl) {
+      width: 12px;
     }
   }
 </style>

@@ -40,6 +40,9 @@
   --mk-line: rgb(47 61 102 / 0.55);
   /* the moving squares of the small symbols */
   --mk-dot: #a98a4e;
+  --sel-a: #2f3d66;
+  --sel-b: #6d7ba6;
+  --sel-c: #a98a4e;
   --art-paper: #44527d;
 
   --room-bg: var(--black);
@@ -74,6 +77,9 @@
   --mk-slate: #3a487a;
   --mk-line: rgb(179 187 211 / 0.6);
   --mk-dot: #8797d0;
+  --sel-a: #b3bbd3;
+  --sel-b: #7385c4;
+  --sel-c: #c2ad7a;
 
   --room-bg: #26355f;
   --room-bg-2: rgb(255 255 255 / 0.07);
@@ -187,9 +193,28 @@ a:hover {
   outline-offset: 3px;
 }
 
-::selection {
+body:not(.home)::selection,
+body:not(.home) ::selection {
   background: var(--cobalt);
   color: #fff;
+}
+
+/* on the home page the letters keep their colour, so that they can break into
+   blocks (scripts/select.ts) */
+body.home ::selection {
+  background: color-mix(in srgb, var(--sel-b) 28%, transparent);
+}
+
+::highlight(sel-hide) {
+  color: transparent;
+}
+
+.sel-ink {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
 }
 
 h1,

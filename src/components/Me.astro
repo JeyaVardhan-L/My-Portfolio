@@ -1,5 +1,6 @@
 ---
-// Jeya's drawing beside "About me". A click or tap turns it over like a card,
+// Jeya's drawing beside the words at the top of the home page. It turns itself over once a
+// visit, so the reader knows it can. A click or tap turns it over like a card,
 // with no card drawn, to the JE/YA mark on the page itself, and again turns it
 // back. The drawing is a
 // still picture with a short clip over it, played when it comes into view and
@@ -19,7 +20,7 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
   <button type="button" class="me-card" aria-label={front} data-front={front} data-back={back}>
     <span class="me-turn">
       <span class="me-face me-front">
-        <Image src={still} alt="" widths={[210, 420]} sizes="190px" loading="eager" />
+        <Image src={still} alt="" widths={[210, 420]} sizes="80px" loading="eager" />
         <canvas width="420" height="1232" aria-hidden="true"></canvas>
       </span>
       <span class="me-face me-back" aria-hidden="true">
@@ -40,6 +41,7 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
   // set once the clip is ready to be drawn; the card turns with or without it
   let play = () => {};
   let pause = () => {};
+  let hint = () => {};
   let turned = false;
 
   if (box && card) {
@@ -56,8 +58,8 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
       box.classList.add('me--writing');
     };
 
-    card.addEventListener('click', () => {
-      turned = !turned;
+    const setTurned = (value: boolean) => {
+      turned = value;
       clearTimeout(later);
       box.classList.toggle('me--turned', turned);
       if (!calm) box.classList.add('me--turning');
@@ -66,6 +68,33 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
         pause();
         write(0.5);
       } else if (!calm) later = window.setTimeout(() => play(), 550);
+    };
+
+    let back = 0;
+    let shown = false;
+    try {
+      const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      shown = sessionStorage.getItem('flip') === '1' && entry?.type !== 'reload';
+    } catch {}
+    const remember = () => {
+      shown = true;
+      try {
+        sessionStorage.setItem('flip', '1');
+      } catch {}
+    };
+    // over to the mark and back again, unless the reader got there first
+    hint = () => {
+      const r = box.getBoundingClientRect();
+      if (calm || shown || turned || r.bottom < 0 || r.top > innerHeight) return;
+      remember();
+      setTurned(true);
+      back = window.setTimeout(() => setTurned(false), 2300);
+    };
+
+    card.addEventListener('click', () => {
+      remember();
+      clearTimeout(back);
+      setTurned(!turned);
     });
     turn.addEventListener('transitionend', (e) => {
       if (e.target === turn) box.classList.remove('me--turning');
@@ -141,6 +170,7 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
     };
 
     pause = () => video.pause();
+    video.addEventListener('ended', () => setTimeout(hint, 400), { once: true });
 
     const watch = () => {
       let played = false;
@@ -161,6 +191,11 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
     } else watch();
   };
 
+  // where the clip never plays, the turn is still shown
+  const wait = () => setTimeout(hint, 9000);
+  if (document.documentElement.classList.contains('opening')) document.addEventListener('opening-go', wait, { once: true });
+  else wait();
+
   // the clip is an extra: the page is loaded and quiet before it is fetched
   const soon = () =>
     'requestIdleCallback' in window ? requestIdleCallback(setUp, { timeout: 2000 }) : setTimeout(setUp, 400);
@@ -172,12 +207,20 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
   /* The drawing keeps its place in the layout. On its other side the mark is
      wider than the drawing and sits straight on the page, with nothing behind. */
   .me {
-    --logo: clamp(180px, 14vw, 206px);
+    --logo: 128px;
     position: relative;
     flex: none;
-    height: clamp(340px, 27vw, 390px);
+    height: 248px;
     aspect-ratio: 420 / 1232;
     margin: 0;
+  }
+
+  /* on a phone it stands smaller, with the words running round it */
+  @media (max-width: 720px) {
+    .me {
+      --logo: 92px;
+      height: 176px;
+    }
   }
 
   .me-card {
@@ -286,12 +329,6 @@ const back = 'The hand-drawn JE / YA logo. Turn the card back to the drawing.';
 
     .me--turned .me-card:hover .me-turn {
       transform: rotateY(171deg);
-    }
-  }
-
-  @media (max-width: 720px) {
-    .me {
-      --logo: 220px;
     }
   }
 

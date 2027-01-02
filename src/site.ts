@@ -4,6 +4,8 @@
 export const SITE = {
   name: 'Jeya Vardhan',
   fullName: 'Lekkala Jeyavardhan',
+  // as written at the top of the home page
+  heroName: 'Jeyavardhan Lekkala',
   nameTe: 'జయవర్ధన్',
   location: 'Visakhapatnam, India',
   locationTe: 'విశాఖపట్నం',

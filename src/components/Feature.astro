@@ -114,15 +114,15 @@ const symbol = own[project.id as keyof typeof own] ?? ({ software: 'terminal', h
   }
 
   .feat :global(.feat-symbol) {
-    width: 32px;
+    width: 28px;
     margin-bottom: 14px;
     color: var(--blue);
   }
 
   .feat-title {
     margin-top: 6px;
-    font: 400 clamp(32px, 3.2vw, 44px) / 1 var(--serif);
-    letter-spacing: -0.01em;
+    font: 500 clamp(24px, 2.2vw, 30px) / 1.15 var(--serif);
+    letter-spacing: -0.015em;
     color: var(--blue);
   }
 
@@ -156,7 +156,7 @@ const symbol = own[project.id as keyof typeof own] ?? ({ software: 'terminal', h
   }
 
   .feat-stat b {
-    font: 400 clamp(30px, 2.8vw, 40px) / 1 var(--serif);
+    font: 500 clamp(24px, 2.2vw, 30px) / 1 var(--serif);
     color: var(--blue);
     white-space: nowrap;
   }

@@ -27,13 +27,13 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Its picture | `src/assets/blog/<slug>.jpg` (or .png, .webp) |
 | Blog home page picture | `src/assets/blog/desk.jpg` |
 | Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
-| "About me" at the top of the home page | `src/content/about.md`; words between `*asterisks*` get a highlighter mark on the home page and italics on About |
-| Home text that spreads out and takes highlighter marks | `src/components/Spread.astro` (name, headings and blog line) |
-| "About me" on the home page, put together by a search | `src/components/BioSearch.astro`; the words come from `about.md`, the points round them from project `tags` (not the AR and VR ones) |
+| "About me" at the top of the home page | `src/content/about.md`; words between `*asterisks*` are printed darker on the home page and in italics on About |
+| Letters breaking into blocks when selected (home page) | `src/scripts/select.ts`, colours `--sel-*` in `src/styles/global.css` |
+| "About me" on the home page, written out word by word | `src/components/BioSearch.astro`; the words come from `about.md`, the tags it fetches from the projects (not the AR and VR ones). The name above it is `heroName` in `src/site.ts` |
 | Small symbols (drawn on a 7 by 7 grid) | `src/lib/glyph.ts` (the drawings), `src/components/Glyph.astro` (colour and movement). The three large home page projects pick theirs in `Feature.astro` |
 | Highlighter colours, one set for each theme | `--mk-*` in `src/styles/global.css` |
 | About text drawn in along guide lines | `src/components/Blueprint.astro` |
-| The drawing of Jeya beside it (home page only) | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right). The other side of its card is the mark |
+| The drawing of Jeya beside the words (home page only) | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right). The other side of its card is the mark |
 | Projects page pictures, one per tab | `src/assets/projects/`: `home.jpg` (all), `users.jpg` + `users.mp4` (real users), `hardware.jpg`, `software.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
@@ -55,6 +55,7 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Links that leave the site open in a new tab | `src/scripts/links.ts` |
 | The wave crests at the top of the other pages' footer | `src/assets/art/crest.svg` |
 | Colours and fonts | `src/styles/global.css` |
+| The top bar: the names, their symbols and the hopping rocket | `src/components/Header.astro` |
 | Templates to copy | `templates/project/`, `templates/blog-post.md` |
 
 ## Adding a project
@@ -201,8 +202,13 @@ real ones. Commit as `Add inspiration`.
   (or CC BY, credited) engraving or aquatint: calm scenery (coast, hills,
   trees) with a quiet sky for the text, not objects or diagrams. Convert it to greyscale, fade its top edge to
   white, and update its credit in `src/site.ts`.
-- The home page sets its name, bio and headings in Times (the system's own,
-  `--times`), after a reference Jeya chose. Elsewhere: Instrument Serif for
+- The home page's text is set plain in Inter Tight, after zoubkoff.xyz, a
+  site Jeya likes: Jeya found the large Times wording unnecessary. Only the
+  name is in Instrument Serif. The Projects and Blog headings and the menu are
+  in the plain face of "Contact me", and the headings are large: Jeya did not
+  like them small. No "Now" line or arrow under the words, and no project
+  pictures at the top: Jeya does not want a software visitor to read it as a
+  robot builder's page. Elsewhere: Instrument Serif for
   headings, Inter Tight for text, IBM Plex Mono for small uppercase labels.
 - Square corners, hairline rules, no shadows on page elements, no vertical
   bars between words.
@@ -211,6 +217,10 @@ real ones. Commit as `Add inspiration`.
   out for links to a section; `?intro` shows it again. With reduced motion it
   is a still picture with the same button. Its colours stay the same in dark
   mode.
+- The engraving at the top of the home page is shown whole, never cropped,
+  with the words in its sky. Carrying the painting on down the page (water,
+  shores, a join into the footer) was tried and taken off again: Jeya asked for
+  that, since the scene pictures it needed could not be made.
 - "About me" is at the top of the home page. `/about/` is the longer page, after
   a poster Jeya chose: charcoal squared paper in both themes, a centred headline
   that mixes a red italic serif with tight white letters, the two sentences of
@@ -221,12 +231,23 @@ real ones. Commit as `Add inspiration`.
   They are our own marks, not the logos of Python, ROS and the rest. Jobs run
   down a line, tools sit in four cells with one tag each. Experience there is only what Jeya confirmed, and no job is made to
   sound bigger than it was.
-- Home text follows that reference: the name and headings spread out while
-  marks jump about, then settle. The bio is put together by a search instead: a
-  question is typed, the words of the projects stand about as points, lines
-  reach to the nearest ones and they fly into two sentences. It plays once a
-  visit, a tap skips it and "Search again" replays it. No made-up similarity
-  scores. With reduced motion it is simply there, marks and all.
+- The top of the home page is the name (Jeyavardhan Lekkala, in Instrument
+  Serif), the two sentences at 16px in a quiet ink with the stressed phrases
+  darker, and "About me", with the drawing standing beside them and about as
+  tall, centred as a pair. On phones the words run round the drawing. The
+  engraving is large and comes up behind the words, its sky fading into the
+  page: Jeya wants it to merge with the site, never to read as a band or strip.
+  No highlighter marks or boxes on the name, the bio or the headings.
+- The words are written the way a model writes them, in about three seconds:
+  a question is typed, three project tags are fetched, and each word settles
+  out of small blocks, with thin lines back to earlier words and, before a
+  stressed phrase, the other words it might have been. They are never spread
+  about the screen: Jeya did not want that. It plays once a visit, a tap skips
+  it and "Write it again" replays it. No scores or numbers that look measured.
+  With reduced motion the words are simply there.
+- Selecting text on the home page breaks the letters into small blocks for a
+  moment, between two handles, in the site's colours (after zoubkoff.xyz, drawn
+  our own way). With reduced motion the selection is only tinted.
 - Highlights are calm and differ by theme: warm sand and a slate wash on linen,
   deep slate and cobalt tints on black. Never bright yellow or electric blue.
 - The About page's text follows another: thin guide lines draw round it and a
@@ -270,16 +291,14 @@ real ones. Commit as `Add inspiration`.
 - Drawings and the gallery move when the reader moves (pointer, scroll, first
   view), not in a loop. Clips play only on screen and have a pause button, except the café loop on the projects page.
   With reduced motion on, nothing moves by itself.
-- At the top of the home page the name and "about me" are on the left and the
-  drawing is on the right, close together and centred as a pair; on phones
-  they stack in that order. This follows a sketch Jeya made.
-- The drawing beside "About me" plays its 5 second clip once when it comes
-  into view, and again on hover. A click or tap turns it over like a card to
-  the JE/YA mark, which writes itself out (again on hover), and another turns
-  it back. No card is drawn on either side: the mark is larger than the
-  drawing is wide and sits straight on the page. It never loops, and it is not
-  used on the opening screen or the link preview. It is on the home page only:
-  Jeya asked for it not to be repeated on About or in the gallery.
+- The drawing plays its 5
+  second clip once when it comes into view, and again on hover. Once a visit
+  (and on reload) it then turns itself over to the JE/YA mark and back, so the
+  reader knows it can. A click or tap turns it over like a card, the mark writes
+  itself out, and another turns it back. No card is drawn on either side: the
+  mark is wider than the drawing and sits straight on the page. It never loops, and it is not used on the opening screen
+  or the link preview. It is on the home page only: Jeya asked for it not to be
+  repeated on About or in the gallery.
 - Every page ends with "Contact me": "Book a call" first, then email, and a
   two-column grid of every way to reach Jeya, drawn with hairlines only. The words sit straight on the footer picture,
   with no box or band behind them, in light text in either theme. Every footer's
@@ -301,6 +320,11 @@ real ones. Commit as `Add inspiration`.
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
   links that leave the site. The header draws a box round the current page,
   and round a name under the pointer, with the same pen. No "/" marks: Jeya asked for them to go.
+- The top bar is meant to be interesting, not bland: the four names in
+  Instrument Serif, each with its own small symbol, and a small rocket standing
+  on the line under the current page. It hops to what is pointed at and back,
+  leaving small squares, and flies over from the page before. It moves only on
+  those events, and with reduced motion it only stands there.
 
 ## Keep it light on phones
 
@@ -311,6 +335,8 @@ real ones. Commit as `Add inspiration`.
   the page has loaded, home clips after the opening poster has gone.
 - Don't animate masks or use fixed backgrounds on touch screens; both repaint
   on every scroll.
+- Don't put `content-visibility` round a picture that blends into the page
+  (the rocket on the home page): it boxes it off and its white shows.
 
 ## Don't
 

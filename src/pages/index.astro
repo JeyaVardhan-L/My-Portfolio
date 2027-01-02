@@ -6,7 +6,6 @@ import Feature from '../components/Feature.astro';
 import ProjectCards from '../components/ProjectCards.astro';
 import Btn from '../components/Btn.astro';
 import Me from '../components/Me.astro';
-import Spread from '../components/Spread.astro';
 import BioSearch from '../components/BioSearch.astro';
 import Glyph from '../components/Glyph.astro';
 import { compiledContent } from '../content/about.md';
@@ -21,38 +20,31 @@ const top = projects.filter((p) => p.data.featured).slice(0, 3);
 const rest = projects.filter((p) => !top.includes(p));
 const posts = await getPosts();
 const about = await compiledContent();
-// the last word of the name gets the highlighter
-const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
 ---
 
 <Base opening bodyClass="home">
   <section class="hero">
-    <!-- name and "about me" on the left, the drawing on the right -->
-    <div class="wrap intro" id="about">
-      <div class="words">
-        <Spread as="h1" class="name" html={name} marks={['y']} start={150} dur={300} />
-        <div class="about">
-          <BioSearch html={about} marks={['y', 'x', 'b', 'y']} />
-        </div>
-      </div>
-      <div class="avatar rise" style="--i: 3">
+    <!-- the name and a few lines, with the drawing standing beside them -->
+    <div class="intro" id="about">
+      <div class="avatar rise" style="--i: 0">
         <Me />
+      </div>
+      <div class="words">
+        <BioSearch html={about}>
+          <h1 class="name">{SITE.heroName}</h1>
+          <Btn slot="actions" label="About me" href={url('/about/')} />
+        </BioSearch>
       </div>
     </div>
 
     <Art src={heroArt} variant="hero" eager />
-
-    <div class="wrap hero-foot label">
-      {SITE.now ? <p class="hero-now"><Glyph name="curve" />Now · {SITE.now}</p> : <span />}
-      <a href="#projects">Projects ↓</a>
-    </div>
   </section>
 
   <section class="wrap section" id="projects">
     <div class="work-head">
       <div class="head-name">
         <Glyph name="build" />
-        <Spread as="h2" class="h-serif" html="<em>Projects</em>" marks={['x']} dur={200} />
+        <h2 class="h-home">Projects</h2>
       </div>
       <Btn label={`See all ${projects.length} projects`} href={url('/projects/')} />
     </div>
@@ -76,9 +68,9 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     <div class="blog-head">
       <div class="head-name">
         <Glyph name="page" />
-        <Spread as="h2" class="h-serif" html="<em>Blog</em>" marks={['y']} dur={200} />
+        <h2 class="h-home">Blog</h2>
       </div>
-      <Spread as="p" class="lede" html="I write about the things I build: how they work, <em>what broke</em> and <em>what I learned</em>." marks={['y', 'b']} dur={700} />
+      <p class="lede">I write about the things I build: how they work, what broke and what I learned.</p>
       <Btn label="Read the blog" href={url('/blog/')} />
     </div>
     <ul class="reel">
@@ -96,59 +88,85 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
   </section>
 </Base>
 
+<script>
+  // selected letters break into little blocks for a moment
+  import '../scripts/select';
+</script>
+
 <style>
-  /* the home page is set in Times, after a pin Jeya chose */
+  /* the home page is set in one plain face, small, after zoubkoff.xyz, a
+     site Jeya likes */
   :global(body.home) {
-    --serif: var(--times);
+    --serif: var(--sans);
   }
 
-  /* not laid out or painted until the reader gets near: a phone draws the
-     first screen sooner */
-  #projects,
+  /* not laid out or painted until the reader gets near. The projects are left
+     out: this would box them off, and the rocket's white could no longer
+     blend into the page */
   .blog {
     content-visibility: auto;
-    contain-intrinsic-size: auto 1600px;
-  }
-
-  .blog {
     contain-intrinsic-size: auto 600px;
   }
 
   .hero {
+    --column: 34rem;
+    --head: 76px;
     position: relative;
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100svh - 66px);
+    display: grid;
+    /* up behind the menu, so that as much of the picture as can be shows first */
+    margin-top: calc(-1 * var(--head));
     overflow: hidden;
   }
 
+  .hero > :global(*) {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  /* the drawing is as tall as the words beside it, so the two read as one */
   .intro {
     position: relative;
     z-index: 2;
     display: grid;
-    grid-template-columns: minmax(0, 52rem) auto;
+    grid-template-columns: minmax(0, var(--column)) auto;
     justify-content: center;
-    align-items: start;
-    gap: 32px clamp(32px, 4.5vw, 64px);
-    max-width: 1200px;
-    margin-top: clamp(48px, 10vh, 130px);
+    align-items: center;
+    column-gap: clamp(32px, 4vw, 56px);
+    padding-inline: var(--gutter);
+    align-self: start;
+    /* the words stay in the sky: the hills begin about a third of the
+       picture's width above its foot */
+    padding-top: calc(var(--head) + clamp(36px, 12vw - 72px, 240px));
+    padding-bottom: 29vw;
     scroll-margin-top: 24px;
   }
 
-  /* the name is sized to the column it sits in, so it stays on one line */
   .words {
-    container-type: inline-size;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .avatar {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .name {
-    white-space: nowrap;
-    font: 400 min(124px, 17.5cqw) / 1.08 var(--serif);
-    letter-spacing: -0.015em;
+    margin: 0 0 8px;
+    font: 400 clamp(32px, 3.4vw, 44px) / 1.1 'Instrument Serif', serif;
+    letter-spacing: 0.002em;
     color: var(--blue);
   }
 
-  .about {
-    margin-top: clamp(24px, 4vh, 40px);
+  .h-home {
+    font: 400 clamp(48px, 5vw, 74px) / 1 var(--sans);
+    letter-spacing: -0.02em;
+    color: var(--blue);
+  }
+
+  .head-name :global(.gl) {
+    width: clamp(30px, 3.2vw, 42px);
   }
 
   .head-name {
@@ -165,57 +183,31 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     padding-top: clamp(48px, 7vw, 88px);
   }
 
-  .hero :global(.art--hero) {
-    flex: 1;
-    min-height: 280px;
-    margin-top: calc(-1 * clamp(32px, 6vh, 72px));
+  #projects {
+    padding-top: clamp(28px, 4vw, 56px);
   }
 
-  /* Tall on purpose: the calm sky is room for the name, a tagline and
-     a few lines about me. */
+  /* the engraving is shown whole, never cropped: its box has the picture's own
+     shape, and the words sit in its sky */
+  .hero :global(.art--hero) {
+    align-self: end;
+    width: 100%;
+    aspect-ratio: 2400 / 1566;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 88%, transparent 100%);
+  }
+
+  :global([data-theme='dark']) .hero :global(.art--hero) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 88%, transparent 100%);
+  }
+
   .hero :global(.art--hero .art-in) {
     height: 100%;
-    min-height: clamp(340px, 56vh, 760px);
   }
 
   .hero :global(.art--hero img) {
-    object-position: 50% 62%;
-  }
-
-  .hero-foot {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    padding-block: 16px 18px;
-  }
-
-  .hero-foot a {
-    text-decoration: none;
-  }
-
-  /* a taller place to tap, with nothing moved */
-  .hero-foot a {
-    padding-block: 10px;
-    margin-block: -10px;
-  }
-
-  .hero-foot a:hover {
-    color: var(--ink);
-  }
-
-  .hero-now {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink-2);
-  }
-
-  .hero-now :global(.gl) {
-    width: 18px;
-    color: var(--blue);
+    object-position: 50% 50%;
   }
 
   .work-head {
@@ -241,7 +233,8 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
   }
 
   .blog-head .lede {
-    font-size: 16px;
+    font-size: 15px;
+    color: var(--ink-2);
   }
 
   /* the posts as slices of their pictures; the one you point at opens */
@@ -437,48 +430,22 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     height: auto;
   }
 
-  /* Portrait screens of any width (phones, including desktop-site mode, and
-     tablets): size the hero to its content so no empty band opens up. */
-  @media (max-width: 720px), (orientation: portrait) {
-    .hero {
-      min-height: auto;
-    }
-
-    .hero :global(.art--hero) {
-      flex: none;
-      min-height: 0;
-      margin-top: -4vw;
-    }
-
-    .hero :global(.art--hero .art-in) {
-      min-height: 0;
-      height: clamp(320px, 96vw, 860px);
-    }
-
-    .hero :global(.art--hero img) {
-      object-position: 62% 60%;
-    }
-  }
-
   @media (max-width: 720px) {
+    /* the words run round the drawing */
+    /* the menu is two rows here; the picture starts below it */
+    .hero {
+      --head: 0px;
+    }
 
     .intro {
-      grid-template-columns: minmax(0, 1fr);
-      margin-top: 48px;
+      display: flow-root;
+      padding-top: 48px;
+      padding-bottom: 35vw;
     }
 
     .avatar {
-      justify-self: center;
-    }
-
-    .intro :global(.me) {
-      height: 360px;
-    }
-
-    .hero-foot {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
+      float: right;
+      margin: 4px 0 8px 12px;
     }
 
     .more-row {

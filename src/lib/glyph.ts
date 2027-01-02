@@ -64,6 +64,16 @@ export const DRAWINGS = {
     rows: ['...#...', '..###..', '..#a#..', '..###..', '.#####.', '.#.#.#.', '...b...'],
     moves: { a: 'ping', b: 'flicker' },
   },
+  // the gallery: a picture in its frame
+  frame: {
+    rows: ['#######', '#...a.#', '#.....#', '#..#..#', '#.###.#', '#######', '.......'],
+    moves: { a: 'pulse' },
+  },
+  // about: one person
+  person: {
+    rows: ['..aaa..', '..aaa..', '..aaa..', '.......', '.#####.', '#######', '#######'],
+    moves: { a: 'pulse' },
+  },
   // ways to reach Jeya: own marks, not the companies' logos
   mail: {
     rows: ['.......', '#######', '#a...a#', '#.a.a.#', '#..a..#', '#.....#', '#######'],

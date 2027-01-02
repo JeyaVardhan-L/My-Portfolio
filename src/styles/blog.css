@@ -70,6 +70,13 @@ html.paper .hd-bar {
   border-bottom: 0;
 }
 
+/* the "back" button above a post sits just under the bar */
+@media (min-width: 721px) {
+  html.paper .hd-bar {
+    padding-bottom: 14px;
+  }
+}
+
 html.paper .ft {
   margin-top: calc(2 * var(--cell));
 }
