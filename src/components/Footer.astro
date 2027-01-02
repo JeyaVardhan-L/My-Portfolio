@@ -1,10 +1,11 @@
 ---
 // The bottom of every page: how to reach Jeya, then the small print. With art,
-// they are set on the engraving, printed as a night sea whose top is a line of
-// crests; on blog and project pages, on a moving picture whose leaves make the
-// edge (src/scripts/scene.ts); on About and Gallery, on black under "BY Jey"
-// (FooterBy.astro). A value left empty in src/site.ts is left out.
-import Art from './Art.astro';
+// they are set on the engraving, printed as a night sea whose top edge is the
+// picture's own waves; on blog and project pages, on a moving picture whose
+// leaves make the edge (src/scripts/scene.ts); on About and Gallery, on black
+// under "BY Jey" (FooterBy.astro). A value left empty in src/site.ts is left
+// out.
+import { Image } from 'astro:assets';
 import Btn from './Btn.astro';
 import FooterBy from './FooterBy.astro';
 import Glyph from './Glyph.astro';
@@ -12,7 +13,9 @@ import { DRAWINGS, cells, type DrawingName, type Move } from '../lib/glyph';
 import footerArt from '../assets/art/footer.jpg';
 import { SITE } from '../site';
 import { url } from '../lib/site';
-import crest from '../assets/art/crest.svg?url';
+// cut along the skyline of the engraving's waves: see-through above them
+import edge from '../assets/art/footer-edge.png?url';
+import edgeDark from '../assets/art/footer-edge-dark.png?url';
 import blog from '../assets/footer/blog.mp4?url';
 import blogStill from '../assets/footer/blog.jpg';
 import projects from '../assets/footer/projects.mp4?url';
@@ -77,10 +80,18 @@ const pages = [
 
 <footer
   class:list={['ft', { 'ft--art': art, 'ft--scene': moving, 'ft--by': by }]}
-  style={art ? `--crest:url("${crest}")` : moving ? `--cut:${scene.cut}` : undefined}
+  style={art ? `--edge-light:url("${edge}");--edge-dark:url("${edgeDark}")` : moving ? `--cut:${scene.cut}` : undefined}
 >
   {by && <FooterBy />}
-  {art && <Art src={footerArt} variant="footer" />}
+  {
+    art && (
+      <div class="ft-sea" aria-hidden="true">
+        {/* the same sea twice: rising from the foot, and breaking at the top */}
+        <Image class="ft-deep" src={footerArt} alt="" widths={[960, 1600, 2000]} quality={55} sizes="(max-width: 900px) 900px, 101vw" loading="lazy" />
+        <Image class="ft-crest" src={footerArt} alt="" widths={[960, 1600, 2000]} quality={55} sizes="(max-width: 900px) 900px, 101vw" loading="lazy" />
+      </div>
+    )
+  }
   {
     moving && (
       <div
@@ -271,86 +282,78 @@ const pages = [
     scroll-margin-top: 0;
   }
 
-  /* ── the engraving, printed as a night sea ── */
+  /* ── the engraving, printed as a night sea ────────────────────────────── */
   .ft--art {
     --sea: #1c2649;
+    --edge: var(--edge-light);
   }
 
-  :global([data-theme='dark']) .ft--art {
+  :global(:is([data-theme='dark'], .darkroom)) .ft--art {
     --sea: #0e1326;
+    --edge: var(--edge-dark);
   }
 
-  /* its top is a line of crests, cut from the page; a paler swell runs behind */
-  .ft--art :global(.art--footer),
-  .ft--art::before {
+  /* Cut along the waves' own skyline, so the picture itself is the edge. Below
+     the crests a solid layer keeps the rest of the sea whole */
+  .ft-sea {
     position: absolute;
     inset: 0;
+    overflow: hidden;
     background: var(--sea);
-    -webkit-mask-image: var(--crest), linear-gradient(#000, #000);
-    mask-image: var(--crest), linear-gradient(#000, #000);
-    -webkit-mask-size: 1200px var(--fade), 100% calc(100% - var(--fade) + 1px);
-    mask-size: 1200px var(--fade), 100% calc(100% - var(--fade) + 1px);
-    -webkit-mask-position: 0 0, 0 100%;
-    mask-position: 0 0, 0 100%;
-    -webkit-mask-repeat: repeat-x, no-repeat;
-    mask-repeat: repeat-x, no-repeat;
+    pointer-events: none;
+    -webkit-mask-image: var(--edge), linear-gradient(#000, #000);
+    mask-image: var(--edge), linear-gradient(#000, #000);
+    -webkit-mask-size: max(101.2%, 900px) auto, 100% calc(100% - max(18vw, 170px));
+    mask-size: max(101.2%, 900px) auto, 100% calc(100% - max(18vw, 170px));
+    -webkit-mask-position: 50% 0, 0 100%;
+    mask-position: 50% 0, 0 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    /* the foam takes the paper's own colour */
+    mix-blend-mode: multiply;
   }
 
-  .ft--art::before {
-    content: '';
-    top: calc(var(--fade) * -0.22);
-    opacity: 0.35;
-    -webkit-mask-position: 470px 0, 0 100%;
-    mask-position: 470px 0, 0 100%;
-  }
-
-  /* the sea moves as the reader scrolls it into view. Not on touch screens:
-     moving a mask repaints the whole footer on every frame of a scroll */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-      .ft--art :global(.art--footer) {
-        animation: swell linear both;
-        animation-timeline: view();
-      }
-
-      .ft--art::before {
-        animation: swell-behind linear both;
-        animation-timeline: view();
-      }
-    }
-  }
-
-  @keyframes swell {
-    to {
-      -webkit-mask-position: -260px 0, 0 100%;
-      mask-position: -260px 0, 0 100%;
-    }
-  }
-
-  @keyframes swell-behind {
-    to {
-      -webkit-mask-position: 650px 0, 0 100%;
-      mask-position: 650px 0, 0 100%;
-    }
-  }
-
-  .ft--art :global(.art--footer .art-in) {
-    height: 100%;
-    background: none;
+  :global(:is([data-theme='dark'], .darkroom)) .ft-sea {
     mix-blend-mode: normal;
+  }
+
+  /* black lines take the sea's blue, white ones stay light. The sides are
+     trimmed a little, past the scan's own border */
+  .ft-sea :global(img) {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    width: max(101.2%, 900px);
+    max-width: none;
+    height: auto;
+    mix-blend-mode: screen;
+    filter: grayscale(1) contrast(1.15);
+  }
+
+  /* printed in full along the crests, then faint behind the words */
+  .ft-sea :global(.ft-crest) {
+    top: 0;
+    -webkit-mask-image: linear-gradient(#000 22%, rgb(0 0 0 / 0.2) 47%, rgb(0 0 0 / 0.2) 70%, transparent);
+    mask-image: linear-gradient(#000 22%, rgb(0 0 0 / 0.2) 47%, rgb(0 0 0 / 0.2) 70%, transparent);
+  }
+
+  :global(:is([data-theme='dark'], .darkroom)) .ft-sea :global(.ft-crest) {
+    opacity: 0.5;
   }
 
   /* faint behind the words, rising in full below them */
-  .ft--art :global(.art--footer img) {
+  .ft-sea :global(.ft-deep) {
+    bottom: 0;
+    height: 72%;
+    object-fit: cover;
     object-position: 50% 100%;
-    mix-blend-mode: normal;
-    filter: grayscale(1) contrast(1.15);
     opacity: 0.45;
-    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 82%, #000);
-    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45) 82%, #000);
+    -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.45) 40%, rgb(0 0 0 / 0.45) 80%, #000);
+    mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.45) 40%, rgb(0 0 0 / 0.45) 80%, #000);
   }
 
   .ft--art .ft-on {
+    padding-top: max(17vw, 170px);
     padding-bottom: clamp(88px, 12vw, 200px);
   }
 

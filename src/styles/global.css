@@ -447,11 +447,6 @@ button {
   mask-image: linear-gradient(to bottom, transparent 0%, #000 46%, #000 80%, transparent 100%);
 }
 
-[data-theme='dark'] .art--footer {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 46%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 46%);
-}
-
 [data-theme='dark'] .art-in {
   background: var(--art-paper);
   mix-blend-mode: normal;

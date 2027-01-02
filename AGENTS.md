@@ -53,9 +53,9 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Engravings (home hero, footer) | `src/assets/art/hero.jpg`, `footer.jpg` |
 | The moving footers | `src/assets/footer/blog.*` (cat and duck, on blog pages) and `projects.*` (water wheel, on project pages): a silent `.mp4` painted on white paper, its first frame as `.jpg`, and 960×540 `-small.mp4` and `-small.jpg` copies for phones (remake them when the big ones change). Drawn by `src/scripts/scene.ts`. The `.m4a` files beside them are not played any more |
 | Links that leave the site open in a new tab | `src/scripts/links.ts` |
-| The wave crests at the top of the other pages' footer | `src/assets/art/crest.svg` |
+| The top edge of the other pages' footer | the engraving's own waves: `src/assets/art/footer-edge.png` and `footer-edge-dark.png`, cut by `node scripts/footer-edge.cjs` along a line traced on `footer.jpg` (a new picture needs a new line) |
 | Colours and fonts | `src/styles/global.css` |
-| The top bar: the names, their symbols and the hopping rocket | `src/components/Header.astro` |
+| The top bar: the mark, the bar of names with its sliding blue block, the sun and moon, the hopping rocket | `src/components/Header.astro` |
 | Templates to copy | `templates/project/`, `templates/blog-post.md` |
 
 ## Adding a project
@@ -303,9 +303,10 @@ real ones. Commit as `Add inspiration`.
   two-column grid of every way to reach Jeya, drawn with hairlines only. The words sit straight on the footer picture,
   with no box or band behind them, in light text in either theme. Every footer's
   top edge is uneven and made of its own picture, never a straight fade.
-  On most pages that picture is the engraving printed as a night sea, with
-  curling crests that drift as the reader scrolls (they hold still on touch
-  screens). On blog and project pages it is a video Jeya made: the
+  On most pages that picture is the engraving printed as a night sea, and its
+  top edge is the picture's own wave crests, dissolving into the paper stroke by
+  stroke. Jeya asked for it to merge that way: no drawn curls, no straight
+  cut. On blog and project pages it is a video Jeya made: the
   white paper is cut away as it plays, so the leaves are the edge and the page
   shows between them. The leaves are shaded under the words, and the middle is
   left to the cat, the duck or the wheel.
@@ -318,13 +319,13 @@ real ones. Commit as `Add inspiration`.
 - The site is silent. Jeya asked for the sound switch to be removed.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for
-  links that leave the site. The header draws a box round the current page,
-  and round a name under the pointer, with the same pen. No "/" marks: Jeya asked for them to go.
-- The top bar is meant to be interesting, not bland: the four names in
-  Instrument Serif, each with its own small symbol, and a small rocket standing
-  on the line under the current page. It hops to what is pointed at and back,
-  leaving small squares, and flies over from the page before. It moves only on
-  those events, and with reduced motion it only stands there.
+  links that leave the site.
+- The top bar is the mark on the left, the four names in one hairline bar in the
+  middle (each with its own small symbol, in the plain face), and a sun or moon
+  on the right. A blue block lies under the current page and slides to whatever
+  is pointed at; a small rocket stands on the bar and hops along with it, and
+  flies over from the page before. It moves only on those events, and with
+  reduced motion nothing slides or flies. Jeya asked for the "/" marks to go.
 
 ## Keep it light on phones
 

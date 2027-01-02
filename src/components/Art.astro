@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 
 interface Props {
   src: ImageMetadata;
-  variant: 'hero' | 'footer';
+  variant: 'hero';
   eager?: boolean;
 }
 
@@ -12,6 +12,6 @@ const { src, variant, eager = false } = Astro.props;
 
 <div class:list={['art', `art--${variant}`]} aria-hidden="true">
   <div class="art-in">
-    <Image src={src} alt="" widths={[960, 1200, 1600, 2000]} quality={variant === 'footer' ? 55 : 70} sizes="(max-width: 720px) 400px, 100vw" loading={eager ? 'eager' : 'lazy'} />
+    <Image src={src} alt="" widths={[960, 1200, 1600, 2000]} quality={70} sizes="(max-width: 720px) 400px, 100vw" loading={eager ? 'eager' : 'lazy'} />
   </div>
 </div>

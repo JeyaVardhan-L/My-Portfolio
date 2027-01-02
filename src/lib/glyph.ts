@@ -74,6 +74,15 @@ export const DRAWINGS = {
     rows: ['..aaa..', '..aaa..', '..aaa..', '.......', '.#####.', '#######', '#######'],
     moves: { a: 'pulse' },
   },
+  // the light switch
+  sun: {
+    rows: ['...a...', '.a...a.', '..###..', 'a.###.a', '..###..', '.a...a.', '...a...'],
+    moves: { a: 'pulse' },
+  },
+  moon: {
+    rows: ['..###..', '.##....', '###..a.', '###....', '###....', '.###..#', '..####.'],
+    moves: { a: 'blink' },
+  },
   // ways to reach Jeya: own marks, not the companies' logos
   mail: {
     rows: ['.......', '#######', '#a...a#', '#.a.a.#', '#..a..#', '#.....#', '#######'],
