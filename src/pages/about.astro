@@ -6,7 +6,7 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Btn from '../components/Btn.astro';
-import Kinetic from '../components/Kinetic.astro';
+import Blueprint from '../components/Blueprint.astro';
 import Logo from '../components/Logo.astro';
 import { compiledContent } from '../content/about.md';
 import desk from '../assets/blog/desk.jpg';
@@ -25,19 +25,13 @@ const experience = [
   },
   {
     logo: 'code' as const,
-    when: '2026',
+    when: 'Until Dec 2026',
     what: 'Founding engineer, Repairo AI',
     how: 'TypeScript tools that detect API changes and find the code they affect.',
   },
   {
-    logo: 'drone' as const,
-    when: 'May to Jul 2026',
-    what: 'Technical guide, Daloft Aerospace',
-    how: 'Guided a team working on an indoor UAV, mainly on ROS and troubleshooting.',
-  },
-  {
     logo: 'rover' as const,
-    when: 'Since Jul 2024',
+    when: 'Since 2025',
     what: 'Lead, Team Robusta',
     how: 'Projects in robotics, rovers, UAVs and aerospace.',
   },
@@ -72,11 +66,11 @@ const meta = ['Robotics and software', SITE.now, SITE.location].filter(Boolean);
     <header class="po-head">
       <p class="po-kanji" lang="ja">自己紹介</p>
       <h1 class="po-title">
-        <Kinetic as="span" class="po-line po-line--1" html="<em>Jeya</em> Vardhan," step={150} start={150} />
-        <Kinetic as="span" class="po-line po-line--2" html="about <em>me</em>" step={150} start={450} />
+        <Blueprint as="span" class="po-line po-line--1" html="<em>Jeya</em> Vardhan," start={150} again />
+        <Blueprint as="span" class="po-line po-line--2" html="about <em>me</em>" start={450} again />
       </h1>
       <div class="po-subs">
-        {halves.map((h, i) => <Kinetic as="p" class="po-sub" html={h} step={35} start={900 + i * 500} />)}
+        {halves.map((h, i) => <Blueprint as="p" class="po-sub" html={h} start={950 + i * 420} />)}
       </div>
     </header>
 
@@ -87,15 +81,15 @@ const meta = ['Robotics and software', SITE.now, SITE.location].filter(Boolean);
     <p class="po-meta">{meta.map((m) => <span>{m}</span>)}</p>
 
     <section class="po-sec" aria-labelledby="po-exp">
-      <h2 id="po-exp"><Kinetic as="span" html="<em>Experience</em>" /> <span lang="ja" aria-hidden="true">経験</span></h2>
+      <h2 id="po-exp"><Blueprint as="span" html="<em>Experience</em>" again /> <span lang="ja" aria-hidden="true">経験</span></h2>
       <ol class="po-exp">
         {experience.map((e) => (
           <li data-in data-logo>
             <Logo name={e.logo} />
             <p class="po-when">{e.when}</p>
             <div>
-              <h3>{e.href ? <a href={e.href}>{e.what}</a> : e.what}</h3>
-              <p class="po-how">{e.how}</p>
+              <h3>{e.href ? <a href={e.href}><Blueprint as="span" html={e.what} /></a> : <Blueprint as="span" html={e.what} />}</h3>
+              <Blueprint as="p" class="po-how" html={e.how} start={250} />
             </div>
           </li>
         ))}
@@ -103,7 +97,7 @@ const meta = ['Robotics and software', SITE.now, SITE.location].filter(Boolean);
     </section>
 
     <section class="po-sec" aria-labelledby="po-tools">
-      <h2 id="po-tools"><Kinetic as="span" html="<em>Tech stack</em>" /> <span lang="ja" aria-hidden="true">道具</span></h2>
+      <h2 id="po-tools"><Blueprint as="span" html="<em>Tech stack</em>" again /> <span lang="ja" aria-hidden="true">道具</span></h2>
       <ul class="po-tools">
         {tools.map((t) => (
           <li data-in data-logo>
@@ -121,7 +115,7 @@ const meta = ['Robotics and software', SITE.now, SITE.location].filter(Boolean);
 
     <section class="po-sec" aria-labelledby="po-res">
       <p class="po-year" aria-hidden="true">2K27</p>
-      <h2 id="po-res"><Kinetic as="span" html="<em>Achievements</em>" /> <span lang="ja" aria-hidden="true">実績</span></h2>
+      <h2 id="po-res"><Blueprint as="span" html="<em>Achievements</em>" again /> <span lang="ja" aria-hidden="true">実績</span></h2>
       <ul class="po-res" data-in>
         {results.map((r) => (
           <li>
@@ -194,30 +188,34 @@ const meta = ['Robotics and software', SITE.now, SITE.location].filter(Boolean);
     background: none;
   }
 
-  html:has(body.poster) .ft--art {
-    --sea: #12161d;
-  }
-
   @media (max-width: 720px) {
     html:has(body.poster) {
       --cell: 48px;
     }
   }
 
-  /* the headline's words are set by Kinetic, so they are styled from here */
-  .po-title .ke {
+  /* the headline's words come from Blueprint, so they are styled from here */
+  .po-title em {
     font: 400 1.72em / 0.8 var(--serif);
     letter-spacing: -0.03em;
     color: var(--red);
   }
 
-  .po-sec h2 .ke {
+  .po-sec h2 em {
+    font-style: normal;
     color: var(--red);
   }
 
   .po-sub {
     text-align: justify;
     text-align-last: center;
+  }
+
+  /* justified columns pull apart on a narrow screen */
+  @media (max-width: 560px) {
+    .po-sub {
+      text-align: center;
+    }
   }
 </style>
 

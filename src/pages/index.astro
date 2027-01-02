@@ -6,7 +6,9 @@ import Feature from '../components/Feature.astro';
 import ProjectCards from '../components/ProjectCards.astro';
 import Btn from '../components/Btn.astro';
 import Me from '../components/Me.astro';
-import Kinetic from '../components/Kinetic.astro';
+import Spread from '../components/Spread.astro';
+import BioSearch from '../components/BioSearch.astro';
+import Glyph from '../components/Glyph.astro';
 import { compiledContent } from '../content/about.md';
 import heroArt from '../assets/art/hero.jpg';
 import { SITE } from '../site';
@@ -19,19 +21,18 @@ const top = projects.filter((p) => p.data.featured).slice(0, 3);
 const rest = projects.filter((p) => !top.includes(p));
 const posts = await getPosts();
 const about = await compiledContent();
-// the last word of the name turns italic
+// the last word of the name gets the highlighter
 const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
 ---
 
-<Base opening>
+<Base opening bodyClass="home">
   <section class="hero">
     <!-- name and "about me" on the left, the drawing on the right -->
     <div class="wrap intro" id="about">
       <div class="words">
-        <Kinetic as="h1" class="name" html={name} step={130} start={100} />
+        <Spread as="h1" class="name" html={name} marks={['y']} start={150} dur={300} />
         <div class="about">
-          <h2 class="label rise" style="--i: 2">About me</h2>
-          <Kinetic class="bio" html={about} step={55} start={500} mark />
+          <BioSearch html={about} marks={['y', 'x', 'b', 'y']} />
         </div>
       </div>
       <div class="avatar rise" style="--i: 3">
@@ -42,14 +43,17 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     <Art src={heroArt} variant="hero" eager />
 
     <div class="wrap hero-foot label">
-      {SITE.now ? <p class="hero-now"><i aria-hidden="true"></i>Now · {SITE.now}</p> : <span />}
+      {SITE.now ? <p class="hero-now"><Glyph name="curve" />Now · {SITE.now}</p> : <span />}
       <a href="#projects">Projects ↓</a>
     </div>
   </section>
 
   <section class="wrap section" id="projects">
     <div class="work-head">
-      <Kinetic as="h2" class="h-serif" html="Projects" by="letter" />
+      <div class="head-name">
+        <Glyph name="build" />
+        <Spread as="h2" class="h-serif" html="<em>Projects</em>" marks={['x']} dur={200} />
+      </div>
       <Btn label={`See all ${projects.length} projects`} href={url('/projects/')} />
     </div>
     {top.map((p, i) => <Feature project={p} flip={i % 2 === 1} />)}
@@ -70,8 +74,11 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
 
   <section class="wrap section blog">
     <div class="blog-head">
-      <Kinetic as="h2" class="h-serif" html="Blog" by="letter" />
-      <Kinetic as="p" class="lede" html="I write about the things I build: how they work, <em>what broke</em> and <em>what I learned</em>." step={45} />
+      <div class="head-name">
+        <Glyph name="page" />
+        <Spread as="h2" class="h-serif" html="<em>Blog</em>" marks={['y']} dur={200} />
+      </div>
+      <Spread as="p" class="lede" html="I write about the things I build: how they work, <em>what broke</em> and <em>what I learned</em>." marks={['y', 'b']} dur={700} />
       <Btn label="Read the blog" href={url('/blog/')} />
     </div>
     <ul class="reel">
@@ -90,6 +97,23 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
 </Base>
 
 <style>
+  /* the home page is set in Times, after a pin Jeya chose */
+  :global(body.home) {
+    --serif: var(--times);
+  }
+
+  /* not laid out or painted until the reader gets near: a phone draws the
+     first screen sooner */
+  #projects,
+  .blog {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1600px;
+  }
+
+  .blog {
+    contain-intrinsic-size: auto 600px;
+  }
+
   .hero {
     position: relative;
     display: flex;
@@ -102,12 +126,12 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     position: relative;
     z-index: 2;
     display: grid;
-    grid-template-columns: minmax(0, 40rem) auto;
+    grid-template-columns: minmax(0, 52rem) auto;
     justify-content: center;
     align-items: start;
     gap: 32px clamp(32px, 4.5vw, 64px);
-    max-width: 1100px;
-    margin-top: clamp(56px, 15vh, 180px);
+    max-width: 1200px;
+    margin-top: clamp(48px, 10vh, 130px);
     scroll-margin-top: 24px;
   }
 
@@ -118,7 +142,7 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
 
   .name {
     white-space: nowrap;
-    font: 400 min(150px, 22cqw) / 0.9 var(--serif);
+    font: 400 min(124px, 17.5cqw) / 1.08 var(--serif);
     letter-spacing: -0.015em;
     color: var(--blue);
   }
@@ -127,15 +151,11 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     margin-top: clamp(24px, 4vh, 40px);
   }
 
-  .about h2 {
-    margin-bottom: 10px;
-  }
-
-  /* set large, like the clip it moves after */
-  .about .bio {
-    font: 400 clamp(26px, 2.5vw, 34px) / 1.16 var(--serif);
-    letter-spacing: -0.005em;
-    color: var(--ink);
+  .head-name {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--blue);
   }
 
   /* projects and blog sit closer together than sections elsewhere */
@@ -148,14 +168,14 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
   .hero :global(.art--hero) {
     flex: 1;
     min-height: 280px;
-    margin-top: calc(-1 * clamp(190px, 30vh, 320px));
+    margin-top: calc(-1 * clamp(32px, 6vh, 72px));
   }
 
   /* Tall on purpose: the calm sky is room for the name, a tagline and
      a few lines about me. */
   .hero :global(.art--hero .art-in) {
     height: 100%;
-    min-height: clamp(360px, 76vh, 940px);
+    min-height: clamp(340px, 56vh, 760px);
   }
 
   .hero :global(.art--hero img) {
@@ -176,6 +196,12 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     text-decoration: none;
   }
 
+  /* a taller place to tap, with nothing moved */
+  .hero-foot a {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
   .hero-foot a:hover {
     color: var(--ink);
   }
@@ -187,11 +213,9 @@ const name = SITE.name.replace(/(\S+)$/, '<em>$1</em>');
     color: var(--ink-2);
   }
 
-  .hero-now i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--blue);
+  .hero-now :global(.gl) {
+    width: 18px;
+    color: var(--blue);
   }
 
   .work-head {

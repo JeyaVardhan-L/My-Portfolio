@@ -1,0 +1,207 @@
+---
+// About page text, after a pin Jeya chose (a logo built on construction lines):
+// thin guide lines draw out round the text, a solid block runs along each line
+// (red over the stressed words), and the words are there when it has passed. It keeps whatever font it is
+// given. It plays once, when first seen, and again when a headline is pointed
+// at. With reduced motion, or without scripts, the text is simply there.
+import { splitWords } from '../lib/words';
+
+interface Props {
+  /** plain text with <em> where the page styles words differently */
+  html: string;
+  as?: 'div' | 'h1' | 'h2' | 'h3' | 'p' | 'span';
+  /** milliseconds before it starts */
+  start?: number;
+  /** run again when pointed at */
+  again?: boolean;
+  class?: string;
+}
+
+const { html, as: Tag = 'div', start = 0, again = false, class: cls, ...rest } = Astro.props;
+
+const { out, plain } = splitWords(html, 'bw');
+---
+
+<Tag class:list={['bp', cls]} {...rest} data-blueprint data-start={start} data-again={again ? '' : undefined}>
+  <span class="bp-read" set:html={plain} />
+  <span aria-hidden="true" set:html={out} />
+</Tag>
+
+<script>
+  const ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
+
+  const setUp = () => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-blueprint]')) {
+      const words = [...el.querySelectorAll<HTMLElement>('.bw')];
+      let running = false;
+
+      const play = (delay: number) => {
+        if (running) return;
+        running = true;
+        words.forEach((w) => w.classList.remove('on'));
+        el.classList.remove('bp--done', 'bp--wait');
+        el.classList.add('bp--run');
+
+        const layer = document.createElement('span');
+        layer.className = 'bp-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        // first child, so a justified last line stays the last line
+        el.prepend(layer);
+        const base = layer.getBoundingClientRect();
+        // which words sit on which line
+        const lines: { top: number; bottom: number; left: number; right: number; words: HTMLElement[] }[] = [];
+        for (const word of words) {
+          const r = word.getBoundingClientRect();
+          const mid = r.top + r.height / 2;
+          let line = lines.find((l) => mid > l.top && mid < l.bottom);
+          if (!line) lines.push((line = { top: r.top, bottom: r.bottom, left: r.left, right: r.right, words: [] }));
+          line.top = Math.min(line.top, r.top);
+          line.bottom = Math.max(line.bottom, r.bottom);
+          line.left = Math.min(line.left, r.left);
+          line.right = Math.max(line.right, r.right);
+          line.words.push(word);
+        }
+
+        const add = (cls: string, x: number, y: number, w: number, h: number) => {
+          const part = document.createElement('i');
+          part.className = cls;
+          part.style.cssText = `left:${x - base.left}px;top:${y - base.top}px;width:${w}px;height:${h}px`;
+          layer.append(part);
+          return part;
+        };
+        const draw = (part: HTMLElement, across: boolean, from: string, wait: number) => {
+          part.style.transformOrigin = from;
+          part.animate([{ scale: across ? '0 1' : '1 0' }, { scale: '1 1' }], { duration: 420, delay: wait, easing: ease, fill: 'both' });
+        };
+
+        // one frame round the whole text
+        const left = Math.min(...lines.map((l) => l.left));
+        const right = Math.max(...lines.map((l) => l.right));
+        const top = Math.min(...lines.map((l) => l.top));
+        const bottom = Math.max(...lines.map((l) => l.bottom));
+        const pad = Math.min(28, (lines[0].bottom - lines[0].top) * 0.6);
+        draw(add('bp-rule', left - pad, top, right - left + pad * 2, 1), true, 'left', delay);
+        draw(add('bp-rule', left - pad, bottom, right - left + pad * 2, 1), true, 'right', delay + 60);
+        draw(add('bp-rule', left, top - pad, 1, bottom - top + pad * 2), false, 'top', delay + 100);
+        draw(add('bp-rule', right, top - pad, 1, bottom - top + pad * 2), false, 'bottom', delay + 140);
+
+        let end = delay;
+        lines.forEach((l, i) => {
+          // on each line, neighbouring words of one kind (plain or stressed) share a block
+          const runs: { em: boolean; words: HTMLElement[] }[] = [];
+          for (const word of l.words) {
+            const em = Boolean(word.closest('em'));
+            if (runs.at(-1)?.em === em) runs.at(-1)!.words.push(word);
+            else runs.push({ em, words: [word] });
+          }
+          runs.forEach((run, j) => {
+            const boxes = run.words.map((w) => w.getBoundingClientRect());
+            const x = Math.min(...boxes.map((r) => r.left));
+            const y = Math.min(...boxes.map((r) => r.top));
+            const block = add(run.em ? 'bp-block bp-block--em' : 'bp-block', x, y, Math.max(...boxes.map((r) => r.right)) - x, Math.max(...boxes.map((r) => r.bottom)) - y);
+            const wait = delay + 260 + i * 110 + j * 90;
+            block.animate(
+              [
+                { transform: 'scaleX(0)', transformOrigin: 'left' },
+                { transform: 'scaleX(1)', transformOrigin: 'left', offset: 0.5 },
+                { transform: 'scaleX(1)', transformOrigin: 'right', offset: 0.5 },
+                { transform: 'scaleX(0)', transformOrigin: 'right' },
+              ],
+              { duration: 620, delay: wait, easing: ease, fill: 'both' },
+            );
+            setTimeout(() => run.words.forEach((w) => w.classList.add('on')), wait + 310);
+            end = Math.max(end, wait + 620);
+          });
+        });
+
+        const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: end + 250, fill: 'forwards' });
+        fade.finished.then(() => {
+          layer.remove();
+          el.classList.replace('bp--run', 'bp--done');
+          running = false;
+        });
+      };
+
+      if (el.dataset.again !== undefined)
+        el.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse') play(0);
+        });
+
+      if (el.getBoundingClientRect().top < innerHeight) {
+        play(Number(el.dataset.start));
+        continue;
+      }
+      el.classList.add('bp--wait');
+      const seen = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          seen.disconnect();
+          play(0);
+        },
+        { rootMargin: '0px 0px -8% 0px' },
+      );
+      seen.observe(el);
+    }
+  };
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.fonts.ready.then(setUp);
+</script>
+
+<style is:global>
+  .bp {
+    position: relative;
+  }
+
+  .bp-read {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .bp.bp--run .bw:not(.on),
+  .bp.bp--wait .bw {
+    opacity: 0;
+  }
+
+  .bp-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .bp-layer i {
+    position: absolute;
+  }
+
+  .bp-rule {
+    background: var(--ink);
+    opacity: 0.55;
+  }
+
+  .bp-block {
+    background: var(--ink);
+    transform: scaleX(0);
+  }
+
+  .bp-block--em {
+    background: var(--red, var(--ink));
+  }
+
+  /* kept out of sight until the script takes over; shown anyway if it never does */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .bp:not(.bp--run, .bp--done, .bp--wait) .bw {
+      animation: bp-hold 2.5s steps(1, end);
+    }
+  }
+
+  @keyframes bp-hold {
+    from,
+    to {
+      opacity: 0;
+    }
+  }
+</style>

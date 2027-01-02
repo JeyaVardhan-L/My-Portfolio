@@ -183,6 +183,21 @@ const box = (label: string) => {
       grid-template-columns: 1fr auto;
     }
 
+    .hd-nav a::after,
+    .hd-switch::after {
+      content: '';
+      position: absolute;
+      inset: -14px -10px;
+    }
+
+    .hd-switch {
+      position: relative;
+    }
+
+    .hd-switch::after {
+      inset: -9px -4px;
+    }
+
     .hd-nav {
       grid-column: 1 / -1;
       grid-row: 2;

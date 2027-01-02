@@ -6,6 +6,7 @@
 import { Image } from 'astro:assets';
 import Btn from './Btn.astro';
 import Clip from './Clip.astro';
+import Glyph from './Glyph.astro';
 import JamMap from './figures/JamMap.astro';
 import { clipOf, sideLabel, url, year, type Project } from '../lib/site';
 
@@ -25,10 +26,14 @@ const clip = home.clip && clipOf(project.id) ? { src: clipOf(project.id), poster
 const strip = clip && clip.poster.width / clip.poster.height > 2.6 ? clip : undefined;
 const main = strip ? undefined : clip;
 const meta = [sideLabel[side], year(date)].join(' · ');
+// its own symbol where one has been drawn, else one for its kind
+const own = { 'tvc-rocket': 'rocket', 'gnss-jamming': 'target', 'fox-manager': 'fox' } as const;
+const symbol = own[project.id as keyof typeof own] ?? ({ software: 'terminal', hardware: 'arm', both: 'rover' } as const)[side];
 ---
 
 <article class:list={['feat', { 'feat--flip': flip }]}>
   <div class="feat-text">
+    <Glyph name={symbol} class="feat-symbol" />
     <p class="label">{meta}</p>
     <h3 class="feat-title"><a href={href}>{title}</a></h3>
     <p class="feat-sum">{summary}</p>
@@ -106,6 +111,12 @@ const meta = [sideLabel[side], year(date)].join(' · ');
 
   .feat--flip .feat-pic {
     order: -1;
+  }
+
+  .feat :global(.feat-symbol) {
+    width: 32px;
+    margin-bottom: 14px;
+    color: var(--blue);
   }
 
   .feat-title {

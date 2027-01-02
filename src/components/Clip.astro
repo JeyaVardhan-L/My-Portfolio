@@ -1,5 +1,7 @@
 ---
 // A short silent clip with its first frame as the still picture.
+import { getImage } from 'astro:assets';
+
 interface Props {
   src: string;
   poster: ImageMetadata;
@@ -9,10 +11,11 @@ interface Props {
 }
 
 const { src, poster, label, bare = false } = Astro.props;
+const still = await getImage({ src: poster, width: Math.min(poster.width, 960), format: 'webp' });
 ---
 
 <div class="clip" data-clip tabindex="-1">
-  <video muted loop playsinline preload="none" poster={poster.src} width={poster.width} height={poster.height} aria-label={label}>
+  <video muted loop playsinline preload="none" poster={still.src} width={poster.width} height={poster.height} aria-label={label}>
     <source src={src} type="video/mp4" />
   </video>
   {!bare && <button type="button" class="label clip-btn" data-clip-btn>Play</button>}

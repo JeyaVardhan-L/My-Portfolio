@@ -1,11 +1,14 @@
 ---
-// The bottom of every page: how to reach Jeya, then the small print, set on a
-// picture. With art, that is the engraving, printed as a night sea whose top is a
-// line of crests; without it (blog, projects and gallery) it is a moving picture
-// whose leaves make the edge (src/scripts/scene.ts). The words sit straight on
-// the picture. A value left empty in src/site.ts is left out.
+// The bottom of every page: how to reach Jeya, then the small print. With art,
+// they are set on the engraving, printed as a night sea whose top is a line of
+// crests; on blog and project pages, on a moving picture whose leaves make the
+// edge (src/scripts/scene.ts); on About and Gallery, on black under "BY Jey"
+// (FooterBy.astro). A value left empty in src/site.ts is left out.
 import Art from './Art.astro';
 import Btn from './Btn.astro';
+import FooterBy from './FooterBy.astro';
+import Glyph from './Glyph.astro';
+import { DRAWINGS, cells, type DrawingName, type Move } from '../lib/glyph';
 import footerArt from '../assets/art/footer.jpg';
 import { SITE } from '../site';
 import { url } from '../lib/site';
@@ -26,9 +29,9 @@ interface Props {
 }
 
 const { art: engraved = true } = Astro.props;
-// the gallery ends the way the blog does, headline and all
-const gallery = Astro.url.pathname.includes('/gallery');
-const art = engraved && !gallery;
+const by = /\/(about|gallery)(\/|$)/.test(Astro.url.pathname);
+const art = engraved && !by;
+const moving = !engraved && !by;
 
 // shares of the picture's height, from its top: the white paper ends at `cut`,
 // the leaves down to `to` can repeat, and `shade` darkens them under the words
@@ -41,14 +44,26 @@ const tel = SITE.phone ? `tel:${SITE.phone.replace(/[^\d+]/g, '')}` : '';
 /** the part of a profile address that names the person */
 const handle = (address: string) => new URL(address).pathname.replace(/^\/|\/$/g, '');
 
+// the first and last are wide; the others sit two to a row
 const ways = [
-  mail && { label: 'Email', value: SITE.email, href: mail },
-  tel && { label: 'Phone', value: SITE.phone, href: tel },
-  SITE.linkedin && { label: 'LinkedIn', value: handle(SITE.linkedin), href: SITE.linkedin },
-  SITE.github && { label: 'GitHub', value: handle(SITE.github), href: SITE.github },
-  SITE.x && { label: 'X', value: `@${handle(SITE.x)}`, href: SITE.x },
-  SITE.links && { label: 'Linklee', value: 'All my links', href: SITE.links },
-].filter(Boolean) as { label: string; value: string; href: string }[];
+  mail && { label: 'Email', value: SITE.email, href: mail, icon: 'mail', wide: true },
+  tel && { label: 'Phone', value: SITE.phone, href: tel, icon: 'phone' },
+  SITE.linkedin && { label: 'LinkedIn', value: handle(SITE.linkedin), href: SITE.linkedin, icon: 'people' },
+  SITE.github && { label: 'GitHub', value: handle(SITE.github), href: SITE.github, icon: 'branch' },
+  SITE.x && { label: 'X', value: `@${handle(SITE.x)}`, href: SITE.x, icon: 'bubble' },
+  SITE.links && { label: 'Linklee', value: 'All my links', href: SITE.links, icon: 'links', wide: true },
+].filter(Boolean) as { label: string; value: string; href: string; icon: DrawingName; wide?: boolean }[];
+
+// the large symbol is made of squares, which move to form whichever way is
+// pointed at: [column, row, 1 if it is the coloured kind]
+const shapes: DrawingName[] = ['mail', 'calendar', 'phone', 'people', 'branch', 'bubble', 'links', 'check'];
+const sets = Object.fromEntries(
+  shapes.map((name) => {
+    const moves: string[] = Object.keys((DRAWINGS[name] as { moves?: Record<string, Move> }).moves ?? {});
+    return [name, ['#', ...moves].flatMap((letter) => cells(name, letter).map(([x, y]) => [x, y, letter === '#' ? 0 : 1]))];
+  }),
+);
+const squares = Math.max(...Object.values(sets).map((s) => s.length));
 
 const pages = [
   { label: 'Projects', href: url('/projects/') },
@@ -61,12 +76,13 @@ const pages = [
 ---
 
 <footer
-  class:list={['ft', art ? 'ft--art' : 'ft--scene', { 'ft--blog': gallery }]}
-  style={art ? `--crest:url("${crest}")` : `--cut:${scene.cut}`}
+  class:list={['ft', { 'ft--art': art, 'ft--scene': moving, 'ft--by': by }]}
+  style={art ? `--crest:url("${crest}")` : moving ? `--cut:${scene.cut}` : undefined}
 >
+  {by && <FooterBy />}
   {art && <Art src={footerArt} variant="footer" />}
   {
-    !art && (
+    moving && (
       <div
         class="ft-scene"
         data-scene
@@ -86,11 +102,29 @@ const pages = [
   <div class="wrap ft-on" id="contact">
   <section class="ft-contact" aria-labelledby="contact-h">
     <div>
+      <svg class="ft-morph" viewBox="0 0 56 56" aria-hidden="true" data-morph data-sets={JSON.stringify(sets)}>
+        {
+          Array.from({ length: squares }, (_, i) => {
+            const c = sets.mail[i] ?? sets.mail[sets.mail.length - 1];
+            return (
+              <rect
+                class:list={{ a: c[2] }}
+                x="0.4"
+                y="0.4"
+                width="7.2"
+                height="7.2"
+                rx="2"
+                style={`--i:${i};translate:${c[0] * 8}px ${c[1] * 8}px;opacity:${sets.mail[i] ? 1 : 0}`}
+              />
+            );
+          })
+        }
+      </svg>
       <h2 class="ft-title" id="contact-h">Contact me</h2>
       <p class="ft-line">Have something that needs building? I'd like to hear about it.</p>
       <div class="ft-actions">
-        {SITE.call && <Btn label="Book a call" href={SITE.call} />}
-        {mail && <Btn label="Email me" href={mail} ghost={Boolean(SITE.call)} />}
+        {SITE.call && <Btn label="Book a call" href={SITE.call} data-way="calendar" />}
+        {mail && <Btn label="Email me" href={mail} ghost={Boolean(SITE.call)} data-way="mail" />}
         {SITE.resume && <Btn label="Résumé" href={url(SITE.resume)} ghost />}
       </div>
       {SITE.call && <p class="ft-note">30 minutes on Google Meet. You pick the time.</p>}
@@ -100,19 +134,25 @@ const pages = [
       {
         ways.map((w) => {
           const away = w.href.startsWith('http');
+          const copy = w.label === 'Email';
           return (
-            <li>
-              <a href={w.href} rel={away ? 'me noopener' : undefined}>
-                <span class="label">{w.label}</span>
+            <li class:list={{ wide: w.wide }}>
+              <a href={w.href} rel={away ? 'me noopener' : undefined} data-way={w.icon} data-copy={copy ? w.value : undefined}>
+                <Glyph name={w.icon} rest />
+                <span class="label" aria-live={copy ? 'polite' : undefined}>{w.label}</span>
                 <span class="ft-at">{w.value}</span>
-                {/* the pen arrow of the buttons */}
-                <svg viewBox="0 0 24 24" class:list={{ away }} aria-hidden="true">
-                  {away ? (
-                    <path d="M5.8 18.4C10.6 16 11.2 10.8 17.4 6.6M8.4 6.6C11.8 7.4 14.8 6.8 18.2 5.8C17.4 9 17.2 12.2 18.2 15.6" />
-                  ) : (
-                    <path d="M2.5 13.6C7.5 10.6 12.5 14 20.6 11.7M13.8 5.6C15.6 8.8 18.2 10.6 21.4 11.6C18.6 13 16.6 15.4 15.6 18.6" />
-                  )}
-                </svg>
+                {/* the pen arrow of the buttons; the address is copied instead */}
+                {copy ? (
+                  <span class="ft-copy label" aria-hidden="true">Copy</span>
+                ) : (
+                  <svg viewBox="0 0 24 24" class:list={['ft-go', { away }]} aria-hidden="true">
+                    {away ? (
+                      <path d="M5.8 18.4C10.6 16 11.2 10.8 17.4 6.6M8.4 6.6C11.8 7.4 14.8 6.8 18.2 5.8C17.4 9 17.2 12.2 18.2 15.6" />
+                    ) : (
+                      <path d="M2.5 13.6C7.5 10.6 12.5 14 20.6 11.7M13.8 5.6C15.6 8.8 18.2 10.6 21.4 11.6C18.6 13 16.6 15.4 15.6 18.6" />
+                    )}
+                  </svg>
+                )}
               </a>
             </li>
           );
@@ -133,9 +173,80 @@ const pages = [
   </div>
 </footer>
 
+<script>
+  const morph = document.querySelector<SVGElement>('[data-morph]');
+  if (morph) {
+    const contact = morph.closest<HTMLElement>('.ft-contact')!;
+    const sets: Record<string, [number, number, number][]> = JSON.parse(morph.dataset.sets!);
+    const squares = [...morph.querySelectorAll<SVGRectElement>('rect')];
+    const order = ['mail', 'calendar', 'phone', 'people', 'branch', 'bubble', 'links'];
+    let shown = 'mail';
+    let tour: number[] = [];
+
+    const show = (name: string) => {
+      const set = sets[name];
+      if (!set) return;
+      shown = name;
+      squares.forEach((square, i) => {
+        // spare squares hide under the last one
+        const [x, y, coloured] = set[i] ?? set[set.length - 1];
+        square.style.translate = `${x * 8}px ${y * 8}px`;
+        square.style.opacity = set[i] ? '1' : '0';
+        square.classList.toggle('a', Boolean(coloured));
+      });
+    };
+
+    for (const way of contact.querySelectorAll<HTMLElement>('[data-way]')) {
+      const form = () => {
+        tour.forEach(clearTimeout);
+        show(way.dataset.way!);
+      };
+      way.addEventListener('pointerenter', form);
+      way.addEventListener('focus', form);
+    }
+    // a click or tap turns it over to the next one
+    morph.addEventListener('click', () => show(order[(order.indexOf(shown) + 1) % order.length]));
+
+    // the address is copied; if that is not allowed, the link opens the mail app
+    const email = contact.querySelector<HTMLAnchorElement>('[data-copy]');
+    let back = 0;
+    email?.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await navigator.clipboard.writeText(email.dataset.copy!);
+      } catch {
+        location.href = email.href;
+        return;
+      }
+      const label = email.querySelector('.label')!;
+      label.textContent = 'Copied';
+      show('check');
+      clearTimeout(back);
+      back = window.setTimeout(() => {
+        label.textContent = 'Email';
+        show('mail');
+      }, 2400);
+    });
+
+    // once, when it first comes into view, it runs through a few of them
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const seen = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          seen.disconnect();
+          tour = ['calendar', 'branch', 'bubble', 'mail'].map((name, i) => window.setTimeout(() => show(name), 500 + i * 650));
+        },
+        { threshold: 1 },
+      );
+      seen.observe(morph);
+    }
+  }
+</script>
+
 <style>
   .ft {
     --fade: clamp(120px, 15vw, 220px);
+    --gl-accent: var(--mk-dot);
     position: relative;
     margin-top: clamp(24px, 4vw, 56px);
   }
@@ -286,10 +397,6 @@ const pages = [
       white-space: nowrap;
     }
 
-    .ft--scene .ft-ways a {
-      min-height: 46px;
-    }
-
     .ft--scene .ft-base {
       display: grid;
       align-items: center;
@@ -316,27 +423,49 @@ const pages = [
     }
   }
 
-  /* set like the blog's footer (see html.paper in styles/blog.css) */
-  .ft--blog {
+  /* ── black, under "BY Jey" ── */
+  .ft.ft--by {
+    --by-black: #0b0b0b;
+    --ink: #f5f4f0;
+    --ink-2: #d6d4ce;
+    --muted: #9b9992;
+    --rule: rgb(245 244 240 / 0.22);
+    --blue: #f5f4f0;
+    --line: #f5f4f0;
+    --cobalt: #3a487a;
     --serif: var(--sans);
+    /* room for the ragged squares above */
+    margin-top: clamp(144px, 20vw, 280px);
+    background: var(--by-black);
+    color: var(--ink);
   }
 
-  .ft--blog .ft-name {
-    letter-spacing: -0.05em;
+  /* a shade darker than the dark pages, so the squares still read */
+  :global([data-theme='dark']) .ft.ft--by {
+    --by-black: #000;
   }
 
-  .ft--blog .ft-name span {
-    letter-spacing: 0;
+  .ft--by .ft-on {
+    padding-top: 0;
+    padding-bottom: 40px;
   }
 
-  .ft--blog .ft-title {
-    font-weight: 430;
-    letter-spacing: -0.046em;
-    text-transform: lowercase;
+  .ft--by .ft-title {
+    font-weight: 700;
+    letter-spacing: -0.045em;
   }
 
-  .ft--blog .ft-line {
+  .ft--by .ft-line {
     font-style: normal;
+  }
+
+  .ft--by .ft-name {
+    font-weight: 700;
+    letter-spacing: -0.045em;
+  }
+
+  .ft--by .ft-name span {
+    letter-spacing: 0;
   }
 
   .ft-contact {
@@ -353,12 +482,33 @@ const pages = [
     color: var(--blue);
   }
 
+  .ft-morph {
+    display: block;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 20px;
+    overflow: visible;
+    fill: var(--blue);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ft-morph rect {
+    transition:
+      translate 0.55s cubic-bezier(0.65, 0, 0.2, 1) calc(var(--i) * 7ms),
+      opacity 0.3s calc(var(--i) * 7ms),
+      fill 0.3s;
+  }
+
+  .ft-morph rect.a {
+    fill: var(--mk-dot);
+  }
+
   .ft-line {
-    margin-top: 20px;
+    margin-top: 16px;
     max-width: 22em;
     font-size: 17px;
     line-height: 1.5;
-    font-style: italic;
     color: var(--ink-2);
   }
 
@@ -382,31 +532,95 @@ const pages = [
     padding: 0;
   }
 
+  /* hairlines only: the words still sit straight on the picture */
   .ft-ways {
-    border-bottom: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--rule);
+    border-left: 1px solid var(--rule);
   }
 
   .ft-ways li {
-    border-top: 1px solid var(--rule);
+    display: grid;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ft-ways li.wide {
+    grid-column: 1 / -1;
   }
 
   .ft-ways a {
+    position: relative;
+    isolation: isolate;
     display: grid;
-    grid-template-columns: 92px minmax(0, 1fr) 20px;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon go'
+      'name name'
+      'at at';
+    align-content: space-between;
+    align-items: start;
+    row-gap: 4px;
+    padding: 16px;
     text-decoration: none;
     color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ft-ways .wide a {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon name go'
+      'icon at go';
+    align-content: center;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  /* a tint rises into the square being pointed at */
+  .ft-ways a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.4s var(--ease);
+  }
+
+  .ft-ways a:hover::before,
+  .ft-ways a:focus-visible::before {
+    transform: none;
+  }
+
+  .ft-ways :global(.gl) {
+    grid-area: icon;
+    width: 32px;
+    margin-bottom: 20px;
+  }
+
+  .ft-ways .wide :global(.gl) {
+    margin-bottom: 0;
+  }
+
+  .ft-ways a .label:not(.ft-copy) {
+    grid-area: name;
   }
 
   .ft-at {
-    font-size: 17px;
+    grid-area: at;
+    font-size: 15px;
     overflow-wrap: anywhere;
-    transition: transform 0.35s var(--ease);
   }
 
-  .ft-ways svg {
+  .ft-copy {
+    grid-area: go;
+  }
+
+  .ft-go {
+    grid-area: go;
     width: 20px;
     height: 20px;
     fill: none;
@@ -417,20 +631,21 @@ const pages = [
     transition: transform 0.35s var(--ease);
   }
 
-  .ft-ways a:hover .ft-at,
-  .ft-ways a:focus-visible .ft-at {
-    color: var(--blue);
-    transform: translateX(6px);
-  }
-
-  .ft-ways a:hover svg,
-  .ft-ways a:focus-visible svg {
+  .ft-ways a:hover .ft-go,
+  .ft-ways a:focus-visible .ft-go {
     transform: translateX(3px);
   }
 
-  .ft-ways a:hover svg.away,
-  .ft-ways a:focus-visible svg.away {
+  .ft-ways a:hover .ft-go.away,
+  .ft-ways a:focus-visible .ft-go.away {
     transform: translate(2px, -2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ft-ways a::before,
+    .ft-morph rect {
+      transition: none;
+    }
   }
 
   .ft-base {
@@ -498,35 +713,15 @@ const pages = [
     .ft-contact {
       grid-template-columns: minmax(0, 1fr);
     }
-
-    .ft-ways a {
-      grid-template-columns: 76px minmax(0, 1fr) 20px;
-    }
-
-    .ft-at {
-      font-size: 15px;
-    }
   }
 
-  /* small phones: the name of each way sits over it, so the email stays whole */
-  @media (max-width: 480px) {
+  @media (max-width: 380px) {
     .ft-ways a {
-      grid-template-columns: minmax(0, 1fr) 20px;
-      gap: 2px 12px;
-      padding-block: 10px;
-    }
-
-    .ft-ways a .label {
-      grid-column: 1;
+      padding: 12px;
     }
 
     .ft-at {
-      grid-column: 1;
-    }
-
-    .ft-ways svg {
-      grid-column: 2;
-      grid-row: 1 / span 2;
+      font-size: 14px;
     }
   }
 </style>

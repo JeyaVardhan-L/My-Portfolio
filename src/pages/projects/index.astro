@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Blog from '../../layouts/Blog.astro';
 import BlogList from '../../components/BlogList.astro';
 import Clip from '../../components/Clip.astro';
+import Glyph from '../../components/Glyph.astro';
 import sky from '../../assets/projects/home.jpg';
 import cafe from '../../assets/projects/users.jpg';
 import cafeClip from '../../assets/projects/users.mp4?url';
@@ -19,6 +20,7 @@ const views = [
   {
     key: 'all',
     label: 'all',
+    symbol: 'links' as const,
     has: (_: Project) => true,
     picture: sky,
     alt: 'White clouds in a deep blue sky, seen up through the trees',
@@ -26,6 +28,7 @@ const views = [
   {
     key: 'users',
     label: 'real users',
+    symbol: 'people' as const,
     has: (p: Project) => p.data.realUsers,
     picture: cafe,
     clip: cafeClip,
@@ -34,6 +37,7 @@ const views = [
   {
     key: 'hardware',
     label: 'hardware',
+    symbol: 'arm' as const,
     has: (p: Project) => p.data.side !== 'software',
     picture: jet,
     alt: 'A fighter jet flying low over grassland under an orange sunset sky',
@@ -41,6 +45,7 @@ const views = [
   {
     key: 'software',
     label: 'software',
+    symbol: 'terminal' as const,
     has: (p: Project) => p.data.side !== 'hardware',
     picture: pane,
     alt: 'A green garden seen through an open wooden window',
@@ -96,7 +101,10 @@ const rows = projects.map((p) => ({
       {
         tabs.map((t, i) => (
           <button type="button" data-show={t.key} aria-pressed={i === 0 ? 'true' : 'false'}>
-            <span>{t.label}</span>
+            <span>
+              <Glyph name={t.symbol} rest />
+              {t.label}
+            </span>
             <small>{pad(t.count)}</small>
           </button>
         ))
@@ -223,6 +231,14 @@ const rows = projects.map((p) => ({
     display: none;
   }
 
+  /* its place is held until the script shows it, so the list does not jump */
+  @media (scripting: enabled) {
+    .tabs[hidden] {
+      display: grid;
+      visibility: hidden;
+    }
+  }
+
   /* one bar under the picture: four squares to a button, the last for its count */
   .tabs {
     display: grid;
@@ -252,7 +268,14 @@ const rows = projects.map((p) => ({
   }
 
   .tabs button span {
-    align-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .tabs :global(.gl) {
+    width: 16px;
   }
 
   .tabs small {

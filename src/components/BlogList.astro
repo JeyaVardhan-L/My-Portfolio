@@ -37,7 +37,7 @@ const short = (d: Date) => monthYear(d).split(' ')[0].slice(0, 3);
       <li data-tags={p.tags?.join(' ')}>
         <a class="bl-main" href={p.href}>
           <span class="bl-pic">
-            {p.image && <Image src={p.image} alt="" widths={[400, 720, 1100]} sizes="(max-width: 735px) 100vw, 390px" />}
+            {p.image && <Image src={p.image} alt="" widths={[400, 720, 1100]} sizes="(max-width: 735px) 60vw, 390px" />}
           </span>
           <span class="bl-text">
             <span class="bl-hook">{p.hook}</span>

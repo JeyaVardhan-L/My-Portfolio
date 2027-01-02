@@ -1,0 +1,524 @@
+---
+// "About me" on the home page, put together by a search. A question is typed,
+// the words of the projects stand about as points, lines reach from the
+// question to the nearest ones, and they fly into place as the two sentences.
+// It plays once a visit (and on reload, or with "Search again"); a tap skips to
+// the end. With reduced motion, or without scripts, the sentences are just there.
+import Glyph from './Glyph.astro';
+import { getProjects } from '../lib/site';
+import { splitWords } from '../lib/words';
+
+interface Props {
+  /** about.md, with <em> round the phrases to mark */
+  html: string;
+  /** the mark on each phrase, in order: y highlighter, b blue, x boxed */
+  marks?: ('y' | 'b' | 'x')[];
+}
+
+const { html, marks = ['y'] } = Astro.props;
+const split = splitWords(html, 'bw', (n) => [`<span class="bm bm-${marks[n % marks.length]}">`, '</span>']);
+const { plain } = split;
+const out = split.out.replace(/<\/span><\/span><span class="bw">([.,;:!?]+)<\/span>/g, '$1</span></span>');
+
+// the other points are the tags of the projects; AR and VR are not Jeya's field
+const learning = /pytorch|numpy|yolo|pinn|learning|vision|optics/i;
+const index = new Map<string, 'soft' | 'hard' | 'data'>();
+for (const p of await getProjects()) {
+  if (p.id === 'deadeye-vr' || p.id === 'mech-xr') continue;
+  for (const tag of p.data.tags ?? []) {
+    if (!index.has(tag)) index.set(tag, learning.test(tag) ? 'data' : p.data.side === 'software' ? 'soft' : 'hard');
+  }
+}
+---
+
+<div class="bs" data-bs>
+  <h2 class="bs-read">About me</h2>
+  <div class="bs-ask">
+    <Glyph name="search" />
+    <p aria-hidden="true"><span data-bs-q>who is Jey?</span><i></i></p>
+    <button type="button" data-bs-btn hidden>Search again</button>
+  </div>
+  <p class="bs-read">{plain}</p>
+  <div class="bs-bio" aria-hidden="true" set:html={out} />
+  <ul data-bs-index hidden>
+    {[...index].map(([tag, kind]) => <li data-kind={kind}>{tag}</li>)}
+  </ul>
+</div>
+
+<script>
+  type Kind = 'soft' | 'hard' | 'data';
+  interface Point {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    kind: Kind;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-bs]');
+
+  if (root) {
+    const hero = root.closest<HTMLElement>('section')!;
+    const bio = root.querySelector<HTMLElement>('.bs-bio')!;
+    const words = [...bio.querySelectorAll<HTMLElement>('.bw')];
+    const phrases = [...bio.querySelectorAll<HTMLElement>('.bm')];
+    const ask = root.querySelector<HTMLElement>('[data-bs-q]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-bs-btn]')!;
+    const index = [...root.querySelectorAll<HTMLElement>('[data-bs-index] li')].map((li) => ({
+      text: li.textContent!,
+      kind: li.dataset.kind as Kind,
+    }));
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ease = 'cubic-bezier(0.65, 0, 0.2, 1)';
+
+    // little words travel as dots; the ones with a meaning can be read on the way
+    const small = new Set('i and then them to the until in on it of where they their own exactly'.split(' '));
+    const bare = words.map((w) => w.textContent!.toLowerCase().replace(/[^a-z]/g, ''));
+    const meant = bare.map((w) => !small.has(w));
+    // the second question brings the second sentence
+    const half = words.findIndex((w) => w.textContent!.endsWith('.')) + 1;
+    const questions = ['who is Jey?', 'and in parallel?'];
+
+    let timers: number[] = [];
+    let frame = 0;
+    let layer: HTMLElement | null = null;
+    let running = false;
+
+    const finish = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      cancelAnimationFrame(frame);
+      layer?.remove();
+      layer = null;
+      running = false;
+      for (const w of words) {
+        w.getAnimations().forEach((a) => a.cancel());
+        w.style.cssText = '';
+        w.classList.remove('hit');
+      }
+      phrases.forEach((p) => p.classList.add('set'));
+      ask.textContent = questions[0];
+      root.classList.remove('bs--run');
+      root.classList.add('bs--done');
+      btn.hidden = calm;
+      btn.textContent = 'Search again';
+    };
+
+    const play = () => {
+      finish();
+      running = true;
+      btn.textContent = 'Skip';
+      phrases.forEach((p) => p.classList.remove('set'));
+      root.classList.replace('bs--done', 'bs--run');
+      const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+
+      const box = hero.getBoundingClientRect();
+      const narrow = box.width < 721;
+      const text = bio.getBoundingClientRect();
+      const region = {
+        l: 12,
+        r: box.width - 12,
+        t: text.top - box.top,
+        b: Math.min(box.height - 12, text.bottom - box.top + (narrow ? 56 : 64)),
+      };
+      const width = region.r - region.l;
+      const height = region.b - region.t;
+      const figure = hero.querySelector('.avatar')?.getBoundingClientRect();
+      const avoid = figure && { x: figure.left - box.left + figure.width / 2, y: figure.top - box.top + figure.height / 2, w: figure.width, h: figure.height };
+
+      // the same scatter every time
+      let seed = 7;
+      const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+      const centre: Record<Kind, [number, number]> = { soft: [0.24, 0.34], hard: [0.74, 0.42], data: [0.46, 0.8] };
+      const near = (kind: Kind, w: number, h: number): Point => ({
+        x: region.l + width * (centre[kind][0] + (random() + random() - 1) * 0.42),
+        y: region.t + height * (centre[kind][1] + (random() + random() - 1) * 0.5),
+        w,
+        h,
+        kind,
+      });
+
+      layer = document.createElement('div');
+      layer.className = 'bs-space';
+      layer.setAttribute('aria-hidden', 'true');
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(narrow ? 1.5 : 2, devicePixelRatio || 1);
+      canvas.width = box.width * scale;
+      canvas.height = box.height * scale;
+      layer.append(canvas);
+      hero.append(layer);
+
+      // the index, fewer of it on a phone
+      const want = narrow ? 18 : 46;
+      const chosen = index.filter((_, i) => Math.floor((i * want) / index.length) !== Math.floor(((i - 1) * want) / index.length));
+      const tags = chosen.map((tag) => {
+        const el = document.createElement('span');
+        el.textContent = tag.text;
+        layer!.append(el);
+        return { el, ...near(tag.kind, el.offsetWidth, el.offsetHeight) };
+      });
+
+      // the bio's own words, each where it will end up and where it starts
+      const size = parseFloat(getComputedStyle(bio).fontSize);
+      const shrink = (narrow ? 13 : 15) / size;
+      const own = words.map((el, i) => {
+        const r = el.getBoundingClientRect();
+        const kind: Kind = i < half ? 'soft' : /data|policies|train|measure/.test(bare[i]) ? 'data' : 'hard';
+        return {
+          el,
+          fx: r.left - box.left + r.width / 2,
+          fy: r.top - box.top + r.height / 2,
+          ...near(kind, meant[i] ? r.width * shrink : 5, meant[i] ? r.height * shrink : 5),
+        };
+      });
+
+      // push apart whatever lands on top of something else
+      const all: Point[] = [...tags, ...own];
+      for (let round = 0; round < 90; round++) {
+        for (let i = 0; i < all.length; i++) {
+          const a = all[i];
+          for (let j = i + 1; j < all.length; j++) {
+            const b = all[j];
+            const ox = (a.w + b.w) / 2 + 8 - Math.abs(b.x - a.x);
+            const oy = (a.h + b.h) / 2 + 5 - Math.abs(b.y - a.y);
+            if (ox <= 0 || oy <= 0) continue;
+            if (ox < oy * 2.5) {
+              const s = (b.x < a.x ? -ox : ox) / 2;
+              a.x -= s;
+              b.x += s;
+            } else {
+              const s = (b.y < a.y ? -oy : oy) / 2;
+              a.y -= s;
+              b.y += s;
+            }
+          }
+          if (avoid) {
+            const ox = (a.w + avoid.w) / 2 - Math.abs(a.x - avoid.x);
+            if (ox > 0 && Math.abs(a.y - avoid.y) < (a.h + avoid.h) / 2) a.x += avoid.x > box.width / 2 ? -ox : ox;
+          }
+          a.x = Math.max(region.l + a.w / 2, Math.min(region.r - a.w / 2, a.x));
+          a.y = Math.max(region.t + a.h / 2, Math.min(region.b - a.h / 2, a.y));
+        }
+      }
+
+      const from = (p: (typeof own)[number]) => `translate(${p.x - p.fx}px, ${p.y - p.fy}px) scale(${shrink})`;
+      const middle = `translate(${region.l + width / 2}px, ${region.t + height / 2}px) scale(0.4)`;
+      tags.forEach((t, i) => {
+        const there = `translate(${t.x - t.w / 2}px, ${t.y - t.h / 2}px)`;
+        t.el.style.transform = there;
+        t.el.animate([{ opacity: 0, transform: middle }, { opacity: 1, transform: there }], {
+          duration: 620,
+          delay: (i % 12) * 28,
+          easing: ease,
+          fill: 'backwards',
+        });
+      });
+      own.forEach((p, i) => {
+        p.el.style.transform = from(p);
+        p.el.style.opacity = meant[i] ? '1' : '0';
+        if (meant[i]) p.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 160 + (i % 8) * 40, fill: 'backwards' });
+      });
+
+      /* ── the points and the lines of the search ── */
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(scale, scale);
+      const style = getComputedStyle(root);
+      const ink = style.getPropertyValue('--muted').trim() || '#777';
+      const blue = style.getPropertyValue('--blue').trim() || ink;
+      let search: { x: number; y: number; to: Point[]; at: number; off: number } | null = null;
+
+      const draw = () => {
+        const now = performance.now();
+        ctx.clearRect(0, 0, box.width, box.height);
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = ink;
+        for (const p of own) {
+          if (p.el.style.opacity === '0') ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+        }
+        for (const t of tags) ctx.fillRect(t.x - t.w / 2 - 5, t.y - 2, 4, 4);
+        ctx.globalAlpha = 1;
+        if (search) {
+          const { x, y, to, at, off } = search;
+          const fade = off ? Math.max(0, 1 - (now - off) / 360) : 1;
+          ctx.globalAlpha = fade;
+          ctx.strokeStyle = blue;
+          ctx.fillStyle = blue;
+          ctx.lineWidth = 1;
+          ctx.font = '500 10px "IBM Plex Mono", monospace';
+          to.forEach((p, i) => {
+            const k = Math.max(0, Math.min(1, (now - at - i * 45) / 300));
+            if (!k) return;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + (p.x - x) * k, y + (p.y - y) * k);
+            ctx.stroke();
+            // its place in the results
+            if (k === 1) ctx.fillText(String(i + 1), p.x - p.w / 2 - 12, p.y - p.h / 2 + 3);
+          });
+          const ring = ((now - at) % 700) / 700;
+          ctx.fillRect(x - 5, y - 5, 10, 10);
+          ctx.globalAlpha = fade * (1 - ring);
+          ctx.strokeRect(x - 5 - ring * 22, y - 5 - ring * 22, 10 + ring * 44, 10 + ring * 44);
+          ctx.globalAlpha = 1;
+        }
+        frame = requestAnimationFrame(draw);
+      };
+      frame = requestAnimationFrame(draw);
+
+      const type = (question: string) => {
+        ask.textContent = '';
+        [...question].forEach((_, i) => later(i * 24, () => (ask.textContent = question.slice(0, i + 1))));
+      };
+
+      /** ask, reach out to the nearest words, then bring the sentence home */
+      const round = (n: number, start: number) => {
+        const list = own.map((p, i) => ({ p, i })).filter(({ i }) => (n ? i >= half : i < half));
+        const hits = list.filter(({ i }) => meant[i]);
+        later(start, () => type(questions[n]));
+        later(start + 460, () => {
+          const to = hits.map(({ p }) => p);
+          const x = to.reduce((s, p) => s + p.x, 0) / to.length;
+          const y = to.reduce((s, p) => s + p.y, 0) / to.length;
+          search = { x, y, to, at: performance.now(), off: 0 };
+          hits.forEach(({ p }, k) => later(240 + k * 45, () => p.el.classList.add('hit')));
+        });
+        later(start + 1280, () => {
+          if (search) search.off = performance.now();
+          for (const tag of tags) {
+            const under = list.some(
+              ({ p }) => Math.abs(tag.x - p.fx) < (tag.w + p.el.offsetWidth) / 2 && Math.abs(tag.y - p.fy) < (tag.h + p.el.offsetHeight) / 2,
+            );
+            if (under) tag.el.animate([{ opacity: 1 }, { opacity: 0.08 }], { duration: 420, fill: 'forwards' });
+          }
+          list.forEach(({ p }, k) => {
+            const was = p.el.style.opacity;
+            p.el.classList.remove('hit');
+            p.el.style.transform = '';
+            p.el.style.opacity = '';
+            p.el.animate([{ transform: from(p), opacity: was }, { transform: 'none', opacity: 1 }], {
+              duration: 640,
+              delay: k * 17,
+              easing: ease,
+              fill: 'backwards',
+            });
+          });
+        });
+      };
+
+      round(0, 250);
+      round(1, 2150);
+
+      // what was not asked for leaves, and the marks go on
+      later(4250, () => {
+        layer?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, fill: 'forwards' });
+        phrases.forEach((p, i) => later(120 + i * 150, () => p.classList.add('set')));
+        type(questions[0]);
+      });
+      later(4950, finish);
+    };
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (running) finish();
+      else play();
+    });
+    hero.addEventListener('click', (e) => {
+      if (running && !(e.target as Element).closest('a, button')) finish();
+    });
+    let last = innerWidth;
+    addEventListener('resize', () => {
+      // a phone's address bar changes the height only
+      if (running && innerWidth !== last) finish();
+      last = innerWidth;
+    });
+    // the pointer leaves a mark on the word it is over
+    bio.addEventListener('pointerover', (e) => {
+      const word = (e.target as HTMLElement).closest<HTMLElement>('.bw');
+      if (e.pointerType !== 'mouse' || running || !word) return;
+      word.classList.add('hit');
+      setTimeout(() => word.classList.remove('hit'), 900);
+    });
+
+    const begin = () => {
+      const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      let told = false;
+      try {
+        told = sessionStorage.getItem('bio') === '1' && entry?.type !== 'reload';
+        sessionStorage.setItem('bio', '1');
+      } catch {}
+      // not if the reader is already further down the page
+      if (calm || told || root.getBoundingClientRect().bottom < 0) finish();
+      else play();
+    };
+
+    const html = document.documentElement;
+    // behind the opening poster the page is not laid out, and must not be measured
+    if (html.classList.contains('opening') && !html.classList.contains('opening-go')) {
+      document.addEventListener('opening-go', () => setTimeout(begin, 120), { once: true });
+    } else document.fonts.ready.then(begin);
+  }
+</script>
+
+<style is:global>
+  .bs-read {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .bs-ask {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    font: 500 13px/1.4 var(--mono);
+    color: var(--ink-2);
+  }
+
+  .bs-ask .gl {
+    width: 24px;
+    color: var(--ink);
+  }
+
+  .bs-ask p {
+    margin: 0;
+  }
+
+  .bs-ask i {
+    display: inline-block;
+    width: 7px;
+    height: 13px;
+    margin-left: 2px;
+    vertical-align: -2px;
+    background: currentColor;
+  }
+
+  .bs--done .bs-ask i {
+    display: none;
+  }
+
+  .bs-ask button {
+    margin-left: auto;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+  }
+
+  .bs-ask button:hover {
+    color: var(--ink);
+  }
+
+  .bs-ask button[hidden] {
+    display: none;
+  }
+
+  .bs-bio {
+    font: 400 clamp(23px, 2.75vw, 38px) / 1.38 var(--serif);
+    text-align: justify;
+    color: var(--ink);
+  }
+
+  .bs-bio p {
+    margin: 0;
+  }
+
+  .bs-bio .bw {
+    display: inline-block;
+  }
+
+  .bs--run .bs-bio .bw {
+    will-change: transform, opacity;
+  }
+
+  .bs-bio .bm {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition:
+      background-color 0.25s,
+      box-shadow 0.25s,
+      color 0.25s;
+  }
+
+  .bs-bio .bm-y.set {
+    background: var(--mk-sand);
+    box-shadow: 0 0 0 0.06em var(--mk-sand);
+  }
+
+  .bs-bio .bm-b.set {
+    background: var(--mk-slate);
+    box-shadow: 0 0 0 0.06em var(--mk-slate);
+  }
+
+  .bs-bio .bm-x.set {
+    box-shadow: 0 0 0 max(1px, 0.04em) var(--mk-line);
+  }
+
+  .bs-bio .bw.hit {
+    background: var(--mk-slate);
+    box-shadow: 0 0 0 0.08em var(--mk-slate);
+  }
+
+  /* the room the points stand in, under the words */
+  .bs-space {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .bs-space canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .bs-space span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 3px 5px;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    font: 500 12px/1.2 var(--mono);
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 720px) {
+    .bs-bio {
+      text-align: left;
+    }
+
+    .bs-space span {
+      font-size: 11px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bs-bio .bm {
+      transition: none;
+    }
+  }
+
+  /* kept out of sight until the script takes over; shown anyway if it never does */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .bs:not(.bs--run, .bs--done) .bs-bio {
+      animation: bs-hold 2.5s steps(1, end);
+    }
+  }
+
+  @keyframes bs-hold {
+    from,
+    to {
+      opacity: 0;
+    }
+  }
+</style>

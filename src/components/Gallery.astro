@@ -1,17 +1,22 @@
 ---
 // The /gallery/ page: a wall of prints on squared paper, after a poster Jeya
-// chose. The pictures are shown sharp and in colour. They arrive when they are
-// scrolled to, drift a little with the page, lean towards the pointer, and grow
-// out of their square when opened.
+// chose. Each print holds a few pictures of one thing and flips through them
+// under the pointer. Prints can be dragged to other squares or shuffled, the
+// pointer leaves highlighter marks on the empty paper, and a click shows one
+// large. Jeya asked for the AR and VR projects to stay off this wall.
 //
 // Photos dropped into src/assets/gallery/ take the places of the rectangular
 // pictures, newest name first; any left over are printed below the wall.
+// The pictures in src/assets/wall/ are screenshots of the projects' own sites.
 import { getImage } from 'astro:assets';
 import { getProjects, url } from '../lib/site';
 import { MARK } from '../lib/mark.mjs';
 import desk from '../assets/blog/desk.jpg';
 
-const files = import.meta.glob<{ default: ImageMetadata }>('../content/projects/*/*.{jpg,jpeg,png,webp}', { eager: true });
+const files = import.meta.glob<{ default: ImageMetadata }>(
+  ['../content/projects/*/*.{jpg,jpeg,png,webp}', '../assets/wall/*.jpg'],
+  { eager: true },
+);
 const own = Object.entries(
   import.meta.glob<{ default: ImageMetadata }>('../assets/gallery/*.{jpg,jpeg,png,webp,avif}', { eager: true }),
 )
@@ -21,16 +26,22 @@ const projects = new Map((await getProjects()).map((p) => [p.id, p.data]));
 
 /** column, row, width, height: on the 13 column wall, and on the 7 column one for phones */
 type Place = [number, number, number, number];
-interface Slot {
+interface Shot {
+  /** "<project>/<file>", "wall/<file>", or an image already imported */
   pic: string | ImageMetadata;
-  at: Place;
-  ph: Place;
   /** an object on a clear background, set straight on the paper */
   cut?: boolean;
   /** its background is white rather than clear */
   key?: boolean;
   /** which part is kept when the picture is cropped, left to right, 0 to 1 */
   pos?: number;
+}
+interface Slot {
+  at: Place;
+  ph: Place;
+  /** the project the pictures belong to */
+  of?: string;
+  shots: Shot[];
   title?: string;
   caption?: string;
   href?: string;
@@ -38,21 +49,25 @@ interface Slot {
 }
 
 const slots: Slot[] = [
-  { pic: 'deadeye-vr/cover.jpg', at: [7, 2, 3, 3], ph: [5, 3, 3, 2] },
-  { pic: 'air-mouse/model.png', at: [11, 2, 3, 2], ph: [1, 3, 4, 2], cut: true },
-  { pic: desk, at: [1, 4, 3, 2], ph: [1, 5, 3, 2], title: 'The desk', caption: 'Where the posts get written.', href: url('/blog/'), to: 'The blog' },
-  { pic: 'fox-manager/cover.png', at: [11, 4, 2, 2], ph: [4, 5, 3, 2], pos: 0.1 },
-  { pic: 'stm32-flight-telemetry/cover.jpg', at: [5, 5, 2, 3], ph: [3, 12, 2, 3], pos: 0.12 },
-  { pic: 'shack-hartmann/spot-field.png', at: [3, 7, 1, 1], ph: [5, 3, 1, 1], pos: 0.04 },
-  { pic: 'tvc-rocket/home.png', at: [1, 7, 2, 4], ph: [1, 7, 2, 3], cut: true, key: true },
-  { pic: 'robotic-arm/model.png', at: [11, 6, 3, 3], ph: [4, 9, 4, 3], cut: true },
-  { pic: 'gnss-jamming/regions.png', at: [4, 9, 3, 2], ph: [1, 10, 3, 2] },
-  { pic: 'mech-xr/cover.jpg', at: [8, 10, 2, 2], ph: [1, 12, 2, 3] },
-  { pic: 'scripta/phone.png', at: [11, 9, 2, 3], ph: [6, 12, 2, 3] },
-  { pic: 'robo-soccerbot/model.png', at: [1, 12, 4, 3], ph: [1, 15, 4, 3], cut: true },
-  { pic: 'airborne-yolo/cover.jpg', at: [6, 12, 2, 2], ph: [1, 18, 3, 2] },
-  { pic: 'hackhub/cover.jpg', at: [5, 14, 3, 2], ph: [4, 18, 4, 2] },
-  { pic: 'snake-dqn/cover.png', at: [13, 14, 1, 1], ph: [5, 14, 1, 1], pos: 0.34 },
+  { of: 'limbwise', at: [7, 2, 3, 3], ph: [5, 3, 3, 2], shots: [{ pic: 'wall/limbwise-dog.jpg' }] },
+  { of: 'air-mouse', at: [11, 2, 3, 2], ph: [1, 3, 4, 2], shots: [{ pic: 'air-mouse/model.png', cut: true }, { pic: 'wall/air-mouse-apart.jpg' }] },
+  { at: [1, 4, 3, 2], ph: [1, 5, 3, 2], shots: [{ pic: desk }], title: 'The desk', caption: 'Where the posts get written.', href: url('/blog/'), to: 'The blog' },
+  { of: 'fox-manager', at: [11, 4, 2, 2], ph: [4, 5, 3, 2], shots: [{ pic: 'fox-manager/cover.png', pos: 0.1 }, { pic: 'wall/fox-site.jpg', pos: 0.1 }] },
+  { of: 'shack-hartmann', at: [4, 4, 3, 1], ph: [1, 22, 7, 2], shots: [{ pic: 'wall/wavefront.jpg' }] },
+  { of: 'stm32-flight-telemetry', at: [5, 5, 2, 3], ph: [3, 12, 2, 3], shots: [{ pic: 'stm32-flight-telemetry/cover.jpg', pos: 0.12 }, { pic: 'wall/quad-live.jpg' }] },
+  { of: 'tvc-rocket', at: [7, 5, 4, 1], ph: [1, 20, 7, 2], shots: [{ pic: 'wall/rocket-builds.jpg' }] },
+  { of: 'shack-hartmann', at: [3, 7, 1, 1], ph: [3, 9, 1, 1], shots: [{ pic: 'shack-hartmann/spot-field.png', pos: 0.04 }] },
+  { of: 'tvc-rocket', at: [1, 7, 2, 4], ph: [1, 7, 2, 3], shots: [{ pic: 'tvc-rocket/home.png', cut: true, key: true }] },
+  { of: 'robotic-arm', at: [11, 6, 3, 3], ph: [4, 9, 4, 3], shots: [{ pic: 'robotic-arm/model.png', cut: true }, { pic: 'wall/arm-drawing.jpg' }] },
+  { of: 'ten-dots-pinn', at: [9, 8, 2, 2], ph: [1, 24, 4, 3], shots: [{ pic: 'wall/pinn-curve.jpg', pos: 0.04 }] },
+  { of: 'snake-dqn', at: [3, 8, 4, 1], ph: [5, 24, 3, 3], shots: [{ pic: 'wall/snake-net.jpg', pos: 0.8 }] },
+  { of: 'gnss-jamming', at: [4, 9, 3, 2], ph: [1, 10, 3, 2], shots: [{ pic: 'gnss-jamming/regions.png' }] },
+  { of: 'blackgriffin', at: [8, 10, 2, 2], ph: [1, 12, 2, 3], shots: [{ pic: 'wall/blackgriffin-layers.jpg' }] },
+  { of: 'scripta', at: [11, 9, 2, 3], ph: [6, 12, 2, 3], shots: [{ pic: 'scripta/phone.png' }] },
+  { of: 'robo-soccerbot', at: [1, 12, 4, 3], ph: [1, 15, 4, 3], shots: [{ pic: 'robo-soccerbot/model.png', cut: true }, { pic: 'wall/soccer-exploded.jpg' }, { pic: 'wall/soccer-model.jpg' }] },
+  { of: 'airborne-yolo', at: [6, 12, 2, 2], ph: [1, 18, 3, 2], shots: [{ pic: 'airborne-yolo/cover.jpg' }] },
+  { of: 'hackhub', at: [5, 14, 3, 2], ph: [4, 18, 4, 2], shots: [{ pic: 'hackhub/cover.jpg', pos: 0.04 }, { pic: 'wall/hackhub-site.jpg' }] },
+  { of: 'snake-dqn', at: [13, 14, 1, 1], ph: [5, 14, 1, 1], shots: [{ pic: 'snake-dqn/cover.png', pos: 0.34 }] },
 ];
 
 // each line is set on its own strip of paper, which is what breaks the grid
@@ -62,7 +77,7 @@ const words: { lines: string[]; at: Place; ph: Place; centred?: boolean }[] = [
   { lines: ['Or an', 'empty', 'file.'], at: [9, 12, 4, 3], ph: [5, 15, 3, 3] },
 ];
 
-const marks: { at: Place; ph: Place }[] = [{ at: [3, 6, 1, 1], ph: [7, 20, 1, 1] }, { at: [8, 8, 1, 1], ph: [4, 14, 1, 1] }];
+const marks: { at: Place; ph: Place }[] = [{ at: [3, 6, 1, 1], ph: [7, 27, 1, 1] }, { at: [8, 8, 1, 1], ph: [5, 13, 1, 1] }];
 const kanji: { text: string; at: Place; ph: Place; reading: string }[] = [
   { text: '作', reading: 'make', at: [2, 11, 1, 1], ph: [5, 12, 1, 1] },
   { text: '記録', reading: 'record', at: [13, 4, 1, 2], ph: [7, 5, 1, 2] },
@@ -71,47 +86,57 @@ const kanji: { text: string; at: Place; ph: Place; reading: string }[] = [
 const area = (at: Place, ph: Place) =>
   `--c:${at[0]};--r:${at[1]};--w:${at[2]};--h:${at[3]};--pc:${ph[0]};--pr:${ph[1]};--pw:${ph[2]};--ph:${ph[3]}`;
 
-const tile = async (slot: Slot, photo?: ImageMetadata) => {
-  let src: ImageMetadata;
-  let info: { title?: string; caption?: string; href?: string; to?: string } = slot;
-  if (photo) {
-    src = photo;
-    info = {};
-  } else if (typeof slot.pic === 'string') {
-    const [id, file] = slot.pic.split('/');
-    const found = files[`../content/projects/${id}/${file}`];
-    const data = projects.get(id);
-    if (!found || !data) return null;
-    src = found.default;
-    info = { title: data.title, caption: data.summary, href: url(`/projects/${id}/`), to: 'See the project' };
-  } else src = slot.pic;
-  const wide = Math.max(slot.at[2], slot.at[3]) * 128;
+const print = async (shot: Shot, cells: number, photo?: ImageMetadata) => {
+  let src = photo;
+  if (!src) {
+    src =
+      typeof shot.pic === 'string'
+        ? files[shot.pic.startsWith('wall/') ? `../assets/${shot.pic}` : `../content/projects/${shot.pic}`]?.default
+        : shot.pic;
+  }
+  if (!src) return null;
+  const wide = cells * 128;
   return {
-    ...slot,
-    ...info,
-    key: photo ? false : slot.key,
-    pos: photo ? 0.5 : (slot.pos ?? 0.5),
+    cut: photo ? false : Boolean(shot.cut),
+    key: photo ? false : Boolean(shot.key),
+    pos: photo ? 0.5 : (shot.pos ?? 0.5),
     thumb: (await getImage({ src, width: Math.min(src.width, Math.round(wide * Math.max(1, src.width / src.height))), format: 'webp' })).src,
     full: (await getImage({ src, width: Math.min(1600, src.width), format: 'webp' })).src,
   };
 };
 
+const tile = async (slot: Slot, photo?: ImageMetadata) => {
+  const cells = Math.max(slot.at[2], slot.at[3]);
+  const data = slot.of ? projects.get(slot.of) : undefined;
+  if (slot.of && !data && !photo) return null;
+  const found = (
+    await Promise.all(photo ? [print(slot.shots[0], cells, photo)] : slot.shots.map((s) => print(s, cells)))
+  ).filter((s) => s !== null);
+  if (!found.length) return null;
+  const info: { title?: string; caption?: string; href?: string; to?: string } = photo
+    ? {}
+    : data
+      ? { title: data.title, caption: data.summary, href: url(`/projects/${slot.of}/`), to: 'See the project' }
+      : { title: slot.title, caption: slot.caption, href: slot.href, to: slot.to };
+  return { at: slot.at, ph: slot.ph, shots: found, ...info };
+};
+
 // own photos fill the rectangles; the rest run on below as squares
 let used = 0;
 const wall = (
-  await Promise.all(slots.map((s) => tile(s, !s.cut && s.at[2] > 1 && used < own.length ? own[used++] : undefined)))
+  await Promise.all(slots.map((s) => tile(s, !s.shots[0].cut && s.at[2] > 1 && s.at[3] > 1 && used < own.length ? own[used++] : undefined)))
 ).filter((t) => t !== null);
 const more = (
-  await Promise.all(own.slice(used).map((photo) => tile({ pic: photo, at: [0, 0, 3, 3], ph: [0, 0, 7, 5] }, photo)))
+  await Promise.all(own.slice(used).map((photo) => tile({ shots: [{ pic: photo }], at: [1, 1, 3, 3], ph: [1, 1, 7, 5] }, photo)))
 ).filter((t) => t !== null);
 ---
 
 <section class="gal">
   <h1 class="gal-h">Gallery</h1>
 
-  <div class="wall">
+  <div class="wall" data-wall>
     {words.map((w) => (
-      <p class:list={['say', { 'say--mid': w.centred }]} style={area(w.at, w.ph)} data-in>
+      <p class:list={['say', { 'say--mid': w.centred }]} style={area(w.at, w.ph)} data-in data-fixed>
         {w.lines.map((l, n) => (
           <span style={`--n:${n}`}><span>{l}</span></span>
         ))}
@@ -121,9 +146,9 @@ const more = (
     {wall.map((t) => (
       <button
         type="button"
-        class:list={['tile', { 'tile--cut': t.cut, 'tile--key': t.key, 'tile--named': t.title && t.at[2] > 1 }]}
-        style={`${area(t.at, t.ph)};--pos:${t.pos * 100}%;--d:${(t.at[0] - 1) * 45}ms`}
-        data-full={t.full}
+        class:list={['tile', { 'tile--cut': t.shots[0].cut, 'tile--key': t.shots[0].key, 'tile--named': t.title && t.at[2] > 1 }]}
+        style={`${area(t.at, t.ph)};--pos:${t.shots[0].pos * 100}%;--d:${(t.at[0] - 1) * 45}ms`}
+        data-shots={JSON.stringify(t.shots)}
         data-title={t.title}
         data-caption={t.caption}
         data-href={t.href}
@@ -132,40 +157,50 @@ const more = (
         data-in
       >
         <span class="face">
-          <img src={t.thumb} alt="" decoding="async" draggable="false" />
+          <img src={t.shots[0].thumb} alt="" decoding="async" draggable="false" />
           {t.title && t.at[2] > 1 && <span class="name" aria-hidden="true">{t.title}</span>}
+          {t.shots.length > 1 && <span class="more-dots" aria-hidden="true">{t.shots.map(() => <i />)}</span>}
         </span>
       </button>
     ))}
 
     {marks.map((m) => (
-      <span class="stamp" style={area(m.at, m.ph)} aria-hidden="true" data-in>
+      <span class="stamp" style={area(m.at, m.ph)} aria-hidden="true" data-in data-fixed>
         <svg viewBox="-6 -6 116 100">{MARK.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}</svg>
       </span>
     ))}
 
     {kanji.map((k) => (
-      <span class="stamp stamp--ink" style={area(k.at, k.ph)} lang="ja" role="img" aria-label={`${k.text}, ${k.reading}`} data-in>
+      <span class="stamp stamp--ink" style={area(k.at, k.ph)} lang="ja" role="img" aria-label={`${k.text}, ${k.reading}`} data-in data-fixed>
         {k.text}
       </span>
     ))}
 
-    <p class="sign">jeyavardhan.dev</p>
+    <p class="sign" data-fixed>jeyavardhan.dev</p>
   </div>
 
   {more.length > 0 && (
     <div class="wall wall--more">
       {more.map((t, i) => (
-        <button type="button" class="tile" style={`--d:${(i % 3) * 90}ms`} data-full={t.full} aria-label="Open picture" data-in>
+        <button type="button" class="tile" style={`--d:${(i % 3) * 90}ms`} data-shots={JSON.stringify(t.shots)} aria-label="Open picture" data-in>
           <span class="face">
-            <img src={t.thumb} alt="" loading="lazy" decoding="async" draggable="false" />
+            <img src={t.shots[0].thumb} alt="" loading="lazy" decoding="async" draggable="false" />
           </span>
         </button>
       ))}
     </div>
   )}
 
-  <p class="gal-note">Open any picture to see it large.</p>
+  <div class="gal-play">
+    <p class="gal-note">
+      <span class="with-mouse">Point at a print to flip through it, drag it somewhere else, or click it to see it large.</span>
+      <span class="with-touch">Tap a print to see it large.</span>
+    </p>
+    <p class="gal-keys">
+      <button type="button" data-shuffle>Shuffle the wall</button>
+      <button type="button" data-restore hidden>Put it back</button>
+    </p>
+  </div>
 
   <dialog class="view" data-view aria-label="Picture">
     <div class="view-bar">
@@ -182,12 +217,20 @@ const more = (
   </dialog>
 </section>
 <script>
+  type Shot = { cut: boolean; key: boolean; pos: number; thumb: string; full: string };
+  type Side = 'c' | 'r' | 'w' | 'h';
+
   const gal = document.querySelector<HTMLElement>('.gal');
   const view = document.querySelector<HTMLDialogElement>('[data-view]');
 
   if (gal && view) {
+    const wall = gal.querySelector<HTMLElement>('[data-wall]')!;
     const tiles = [...gal.querySelectorAll<HTMLButtonElement>('.tile')];
+    const shots = tiles.map((t) => JSON.parse(t.dataset.shots ?? '[]') as Shot[]);
+    const showing = tiles.map(() => 0);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
     /* ── arriving: each square waits until it is scrolled to ── */
     if (!calm) {
@@ -207,34 +250,214 @@ const more = (
       requestAnimationFrame(() => requestAnimationFrame(() => parts.forEach((el) => seen.observe(el))));
     }
 
-    /* ── the square under the pointer leans towards it ── */
-    if (!calm && matchMedia('(hover: hover)').matches) {
-      for (const tile of tiles) {
-        tile.addEventListener('pointermove', (e) => {
-          const r = tile.getBoundingClientRect();
-          const x = (e.clientX - r.left) / r.width - 0.5;
-          const y = (e.clientY - r.top) / r.height - 0.5;
-          tile.style.setProperty('--x', x.toFixed(3));
-          tile.style.setProperty('--y', y.toFixed(3));
+    /* ── one print holds a few pictures ── */
+    const put = (i: number, n: number) => {
+      const t = tiles[i];
+      const s = shots[i][n];
+      showing[i] = n;
+      t.querySelector('img')!.src = s.thumb;
+      t.classList.toggle('tile--cut', s.cut);
+      t.classList.toggle('tile--key', s.key);
+      t.style.setProperty('--pos', `${s.pos * 100}%`);
+      t.querySelectorAll('.more-dots i').forEach((dot, d) => dot.classList.toggle('on', d === n));
+    };
+    tiles.forEach((_, i) => put(i, 0));
+
+    let dragging = false;
+
+    if (mouse) {
+      tiles.forEach((tile, i) => {
+        let timer = 0;
+        tile.addEventListener('pointerenter', () => {
+          if (shots[i].length < 2 || dragging) return;
+          for (const s of shots[i]) new Image().src = s.thumb;
+          if (!calm) timer = window.setInterval(() => !dragging && put(i, (showing[i] + 1) % shots[i].length), 800);
         });
         tile.addEventListener('pointerleave', () => {
+          clearInterval(timer);
+          put(i, 0);
           tile.style.removeProperty('--x');
           tile.style.removeProperty('--y');
         });
+        // the square under the pointer leans towards it
+        if (!calm)
+          tile.addEventListener('pointermove', (e) => {
+            if (dragging) return;
+            const r = tile.getBoundingClientRect();
+            tile.style.setProperty('--x', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+            tile.style.setProperty('--y', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+          });
+      });
+    }
+
+    /* ── moving prints about ── */
+    const narrow = matchMedia('(max-width: 720px)');
+    const key = (k: Side) => (narrow.matches ? `--p${k}` : `--${k}`);
+    const get = (el: HTMLElement, k: Side) => Number(el.style.getPropertyValue(key(k)));
+    const size = () => {
+      const style = getComputedStyle(wall);
+      const cols = style.gridTemplateColumns.split(' ').length;
+      return { cols, rows: style.gridTemplateRows.split(' ').length, cell: wall.clientWidth / cols };
+    };
+    const restore = gal.querySelector<HTMLButtonElement>('[data-restore]')!;
+    const onWall = tiles.filter((t) => wall.contains(t));
+    const homes = onWall.map((t) => ['--c', '--r', '--pc', '--pr'].map((p) => [p, t.style.getPropertyValue(p)]));
+
+    /** change where things sit, and let them slide there */
+    const move = (change: () => void, from = new Map(onWall.map((t) => [t, t.getBoundingClientRect()]))) => {
+      change();
+      if (calm) return;
+      for (const [t, a] of from) {
+        const b = t.getBoundingClientRect();
+        if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) < 1) continue;
+        t.animate([{ translate: `${a.left - b.left}px ${a.top - b.top}px` }, { translate: '0 0' }], { duration: 520, easing: ease });
       }
+    };
+    const place = (t: HTMLElement, c: number, r: number) => {
+      t.style.setProperty(key('c'), String(c));
+      t.style.setProperty(key('r'), String(r));
+    };
+
+    gal.querySelector('[data-shuffle]')!.addEventListener('click', () => {
+      const { cols, rows } = size();
+      const fixed = [...wall.querySelectorAll<HTMLElement>('[data-fixed]')].map((el) => {
+        const s = getComputedStyle(el);
+        const span = (end: string) => parseInt(end.replace('span', ''));
+        return [parseInt(s.gridColumnStart), parseInt(s.gridRowStart), span(s.gridColumnEnd), span(s.gridRowEnd)];
+      });
+      // try until every print has a free place; the words and stamps stay put
+      let placed = false;
+      for (let attempt = 0; attempt < 60 && !placed; attempt++) {
+        const taken = new Set<string>();
+        const cells = (c: number, r: number, w: number, h: number) => {
+          const list: string[] = [];
+          for (let x = c; x < c + w; x++) for (let y = r; y < r + h; y++) list.push(`${x},${y}`);
+          return list;
+        };
+        for (const [c, r, w, h] of fixed) for (const cell of cells(c, r, w, h)) taken.add(cell);
+        // big ones first, loosely, so each shuffle comes out different
+        const order = onWall
+          .map((t) => ({ t, rank: get(t, 'w') * get(t, 'h') + Math.random() * 3 }))
+          .sort((a, b) => b.rank - a.rank);
+        const spots: [HTMLElement, number, number][] = [];
+        for (const { t } of order) {
+          const w = get(t, 'w');
+          const h = get(t, 'h');
+          const open: [number, number][] = [];
+          for (let c = 1; c <= cols - w + 1; c++)
+            for (let r = 1; r <= rows - h + 1; r++) if (!cells(c, r, w, h).some((cell) => taken.has(cell))) open.push([c, r]);
+          if (!open.length) break;
+          const [c, r] = open[Math.floor(Math.random() * open.length)];
+          spots.push([t, c, r]);
+          for (const cell of cells(c, r, w, h)) taken.add(cell);
+        }
+        if (spots.length < onWall.length) continue;
+        move(() => spots.forEach(([t, c, r]) => place(t, c, r)));
+        placed = true;
+      }
+      // a tightly packed wall, as on phones: prints of one size trade places
+      if (!placed) {
+        const sizes = new Map<string, HTMLElement[]>();
+        for (const t of onWall) {
+          const k = `${get(t, 'w')}x${get(t, 'h')}`;
+          sizes.set(k, [...(sizes.get(k) ?? []), t]);
+        }
+        const swaps: [HTMLElement, number, number][] = [];
+        for (const list of sizes.values()) {
+          if (list.length < 2) continue;
+          // each takes the place of the next in a mixed order, so all of them move
+          const mixed = [...list].sort(() => Math.random() - 0.5);
+          mixed.forEach((t, i) => {
+            const next = mixed[(i + 1) % mixed.length];
+            swaps.push([t, get(next, 'c'), get(next, 'r')]);
+          });
+        }
+        move(() => swaps.forEach(([t, c, r]) => place(t, c, r)));
+      }
+      restore.hidden = false;
+    });
+
+    restore.addEventListener('click', () => {
+      move(() => onWall.forEach((t, i) => homes[i].forEach(([p, v]) => t.style.setProperty(p, v))));
+      restore.hidden = true;
+    });
+
+    let dragged = false;
+    if (mouse) {
+      let front = 3;
+      for (const tile of onWall) {
+        tile.addEventListener('pointerdown', (down) => {
+          if (down.button !== 0) return;
+          const drag = (e: PointerEvent) => {
+            const x = e.clientX - down.clientX;
+            const y = e.clientY - down.clientY;
+            if (!dragging) {
+              if (Math.hypot(x, y) < 6) return;
+              dragging = dragged = true;
+              tile.classList.add('held');
+              tile.style.zIndex = String(++front);
+              tile.setPointerCapture(down.pointerId);
+            }
+            tile.style.translate = `${x}px ${y}px`;
+          };
+          const drop = (e: PointerEvent) => {
+            removeEventListener('pointermove', drag);
+            removeEventListener('pointerup', drop);
+            removeEventListener('pointercancel', drop);
+            if (!dragging) return;
+            const { cols, rows, cell } = size();
+            const limit = (v: number, max: number) => Math.max(1, Math.min(max, v));
+            const from = new Map([[tile, tile.getBoundingClientRect()]]);
+            const c = limit(get(tile, 'c') + Math.round((e.clientX - down.clientX) / cell), cols - get(tile, 'w') + 1);
+            const r = limit(get(tile, 'r') + Math.round((e.clientY - down.clientY) / cell), rows - get(tile, 'h') + 1);
+            move(() => {
+              tile.style.translate = '';
+              place(tile, c, r);
+            }, from);
+            tile.classList.remove('held');
+            restore.hidden = false;
+            dragging = false;
+            // the click that ends a drag opens nothing
+            setTimeout(() => (dragged = false), 0);
+          };
+          addEventListener('pointermove', drag);
+          addEventListener('pointerup', drop);
+          addEventListener('pointercancel', drop);
+        });
+      }
+    }
+
+    /* ── highlighter left on the empty paper ── */
+    if (mouse && !calm) {
+      let last = '';
+      let n = 0;
+      wall.addEventListener('pointermove', (e) => {
+        if (e.target !== wall) return;
+        const r = wall.getBoundingClientRect();
+        const { cell } = size();
+        const x = Math.floor((e.clientX - r.left) / cell);
+        const y = Math.floor((e.clientY - r.top) / cell);
+        if (`${x},${y}` === last) return;
+        last = `${x},${y}`;
+        const spot = document.createElement('i');
+        spot.className = 'spot';
+        spot.style.cssText = `left:${x * cell}px;top:${y * cell}px;width:${cell}px;height:${cell}px;background:var(${n++ % 3 === 2 ? '--mk-slate' : '--mk-sand'})`;
+        wall.append(spot);
+        spot.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], 900).finished.then(() => spot.remove());
+      });
     }
 
     /* ── one picture, large: it grows out of its square and goes back ── */
     const $ = <T extends HTMLElement>(k: string) => view.querySelector<T>(`[data-view-${k}]`)!;
     const img = $<HTMLImageElement>('img');
     const link = $<HTMLAnchorElement>('link');
-    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const all = shots.flatMap((list, tile) => list.map((shot) => ({ shot, tile })));
     let at = 0;
 
     const show = (i: number) => {
-      at = (i + tiles.length) % tiles.length;
-      const d = tiles[at].dataset;
-      img.src = d.full ?? '';
+      at = (i + all.length) % all.length;
+      const d = tiles[all[at].tile].dataset;
+      img.src = all[at].shot.full;
       img.alt = d.caption || d.title || '';
       $('title').textContent = d.title ?? '';
       $('caption').textContent = d.caption ?? '';
@@ -245,7 +468,7 @@ const more = (
 
     /** how the large picture would have to be moved to sit on its square */
     const onTile = () => {
-      const from = tiles[at].getBoundingClientRect();
+      const from = tiles[all[at].tile].getBoundingClientRect();
       const box = img.getBoundingClientRect();
       if (!img.naturalWidth || from.bottom < 0 || from.top > innerHeight) return null;
       const width = Math.min(box.width, (box.height * img.naturalWidth) / img.naturalHeight);
@@ -266,8 +489,9 @@ const more = (
 
     gal.addEventListener('click', async (e) => {
       const t = (e.target as Element).closest<HTMLButtonElement>('.tile');
-      if (!t) return;
-      show(tiles.indexOf(t));
+      if (!t || dragged) return;
+      const i = tiles.indexOf(t);
+      show(all.findIndex((a) => a.tile === i) + showing[i]);
       view.showModal();
       if (calm) return;
       img.style.visibility = 'hidden';
@@ -368,6 +592,7 @@ const more = (
 
   /* the squared paper; whatever sits on it covers its lines */
   .wall {
+    position: relative;
     --cols: 13;
     --cell: min(68px, calc((100vw - 48px) / var(--cols)));
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -635,6 +860,88 @@ const more = (
     writing-mode: vertical-rl;
   }
 
+  /* more pictures in this print than the one showing */
+  .more-dots {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    background: var(--paper);
+  }
+
+  .more-dots i {
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--ink);
+  }
+
+  .more-dots i:global(.on) {
+    background: var(--ink);
+  }
+
+  .tile:global(.held),
+  .tile:global(.held) .face {
+    cursor: grabbing;
+  }
+
+  .tile:global(.held) .face {
+    box-shadow: 10px 12px 0 rgb(20 19 15 / 0.22);
+  }
+
+  .wall :global(.spot) {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .gal-play {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .gal-keys {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .gal-keys button {
+    padding: 8px 16px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 13px/1.4 var(--sans);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .gal-keys button:hover {
+    background: var(--mk-sand);
+    color: var(--ink);
+  }
+
+  .gal-keys button[hidden] {
+    display: none;
+  }
+
+  .with-touch {
+    display: none;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .with-mouse {
+      display: none;
+    }
+
+    .with-touch {
+      display: inline;
+    }
+  }
+
   .sign {
     --c: 1;
     --r: 15;
@@ -660,7 +967,8 @@ const more = (
   }
 
   .gal-note {
-    margin: 24px auto 0;
+    max-width: 34em;
+    margin: 0;
     text-align: center;
     font-size: 15px;
     color: var(--ink-2);
@@ -679,7 +987,7 @@ const more = (
 
     .sign {
       --pc: 1;
-      --pr: 20;
+      --pr: 27;
       --pw: 4;
       --ph: 1;
     }

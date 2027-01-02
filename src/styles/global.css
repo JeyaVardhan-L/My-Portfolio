@@ -12,6 +12,7 @@
   --sans: 'Inter Tight Variable', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   --serif: 'Instrument Serif', 'Times New Roman', serif;
+  --times: 'Times New Roman', Times, 'Liberation Serif', Tinos, 'Nimbus Roman', serif;
 
   --wide: 1240px;
   --gutter: clamp(20px, 4vw, 48px);
@@ -33,6 +34,12 @@
   --accent: var(--cobalt);
   --line: var(--cobalt);
   --plate: var(--bg);
+  /* highlighters: warm sand and a slate wash on the linen */
+  --mk-sand: #e0d2ae;
+  --mk-slate: #c5ccdb;
+  --mk-line: rgb(47 61 102 / 0.55);
+  /* the moving squares of the small symbols */
+  --mk-dot: #a98a4e;
   --art-paper: #44527d;
 
   --room-bg: var(--black);
@@ -62,6 +69,11 @@
   --accent: #b3bbd3;
   --line: #c4cadc;
   --plate: var(--bg);
+  /* the same highlighters as deep tints, for light words */
+  --mk-sand: #2b3150;
+  --mk-slate: #3a487a;
+  --mk-line: rgb(179 187 211 / 0.6);
+  --mk-dot: #8797d0;
 
   --room-bg: #26355f;
   --room-bg-2: rgb(255 255 255 / 0.07);

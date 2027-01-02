@@ -27,18 +27,23 @@ changes: edit Markdown, images and `src/site.ts` only.
 | Its picture | `src/assets/blog/<slug>.jpg` (or .png, .webp) |
 | Blog home page picture | `src/assets/blog/desk.jpg` |
 | Look of the blog and project pages | `src/styles/blog.css`, `src/components/Poster.astro`, `src/components/BlogList.astro` |
-| "About me" at the top of the home page | `src/content/about.md`; words between `*asterisks*` turn italic as the line appears |
-| Text that sets itself word by word | `src/components/Kinetic.astro` (the name and bio, the home headings, the About headline) |
+| "About me" at the top of the home page | `src/content/about.md`; words between `*asterisks*` get a highlighter mark on the home page and italics on About |
+| Home text that spreads out and takes highlighter marks | `src/components/Spread.astro` (name, headings and blog line) |
+| "About me" on the home page, put together by a search | `src/components/BioSearch.astro`; the words come from `about.md`, the points round them from project `tags` (not the AR and VR ones) |
+| Small symbols (drawn on a 7 by 7 grid) | `src/lib/glyph.ts` (the drawings), `src/components/Glyph.astro` (colour and movement). The three large home page projects pick theirs in `Feature.astro` |
+| Highlighter colours, one set for each theme | `--mk-*` in `src/styles/global.css` |
+| About text drawn in along guide lines | `src/components/Blueprint.astro` |
 | The drawing of Jeya beside it (home page only) | `src/components/Me.astro`; `src/assets/me/me.webp` (still) and `me.mp4` (colour on the left half, matte on the right). The other side of its card is the mark |
 | Projects page pictures, one per tab | `src/assets/projects/`: `home.jpg` (all), `users.jpg` + `users.mp4` (real users), `hardware.jpg`, `software.jpg` |
 | A photo of Jeya (not shown anywhere yet; the file is a placeholder) | `src/assets/portrait.jpg` |
 | Inspiration wall | `src/assets/inspiration/` (any .jpg/.png/.webp; sorted by file name, Z to A) |
 | Name, email, phone, links, "Now" line, "On the bench" text, footer art credit | `src/site.ts` |
-| "Contact me", at the bottom of every page | `src/components/Footer.astro`; "Book a call" is `call` in `src/site.ts`, the Linklee page is `links` |
+| "Contact me", at the bottom of every page (a grid of ways, each with a symbol; a large symbol re-forms to match the one pointed at; the email square copies the address) | `src/components/Footer.astro`; "Book a call" is `call` in `src/site.ts`, the Linklee page is `links` |
+| "BY Jey", the head of the footer on About and Gallery | `src/components/FooterBy.astro`: the languages and the pictures |
 | Opening screen of the home page | `src/components/Opening.astro`; the figure is `src/lib/openingFigure.mjs`; its two words are `opening` in `src/site.ts` |
 | The hand-drawn "JE / YA" mark (opening screen; the home button on every page; the back of the drawing's card) | `src/lib/mark.mjs` |
 | "On the bench" drawing (the CanSat) | `src/components/CanSat.astro` (hand-written animated SVG on graph paper). Not on the home page at the moment |
-| The print wall on `/gallery/` | `src/components/Gallery.astro`: which picture sits where, and the three lines of text |
+| The print wall on `/gallery/` | `src/components/Gallery.astro`: which pictures sit where, and the three lines of text. Screenshots of the projects' own sites for it are in `src/assets/wall/` |
 | Photos for the wall | `src/assets/gallery/` (any .jpg/.png/.webp). They take the places of the rectangular project pictures, newest name first; the rest are printed below |
 | The About page | `src/pages/about.astro` (experience, tools, achievements, the desk photo); its two small lines are `src/content/about.md` |
 | The small moving drawings beside each job and tool group | `src/components/Logo.astro`: one per name, drawn for this site. A new job or group needs a new drawing there and its `logo:` in `about.astro` |
@@ -196,8 +201,9 @@ real ones. Commit as `Add inspiration`.
   (or CC BY, credited) engraving or aquatint: calm scenery (coast, hills,
   trees) with a quiet sky for the text, not objects or diagrams. Convert it to greyscale, fade its top edge to
   white, and update its credit in `src/site.ts`.
-- Instrument Serif for the name and section headings, Inter Tight for text,
-  IBM Plex Mono for small uppercase labels.
+- The home page sets its name, bio and headings in Times (the system's own,
+  `--times`), after a reference Jeya chose. Elsewhere: Instrument Serif for
+  headings, Inter Tight for text, IBM Plex Mono for small uppercase labels.
 - Square corners, hairline rules, no shadows on page elements, no vertical
   bars between words.
 - The home page opens with a red poster that follows a reference Jeya chose.
@@ -215,10 +221,17 @@ real ones. Commit as `Add inspiration`.
   They are our own marks, not the logos of Python, ROS and the rest. Jobs run
   down a line, tools sit in four cells with one tag each. Experience there is only what Jeya confirmed, and no job is made to
   sound bigger than it was.
-- The name and bio set themselves after a clip Jeya chose: words drop into
-  place one by one, the words between asterisks turn italic a letter at a time,
-  and the mark opens between the two sentences. Once, when first seen; pointing
-  at the bio runs the italic again. With reduced motion it is simply there.
+- Home text follows that reference: the name and headings spread out while
+  marks jump about, then settle. The bio is put together by a search instead: a
+  question is typed, the words of the projects stand about as points, lines
+  reach to the nearest ones and they fly into two sentences. It plays once a
+  visit, a tap skips it and "Search again" replays it. No made-up similarity
+  scores. With reduced motion it is simply there, marks and all.
+- Highlights are calm and differ by theme: warm sand and a slate wash on linen,
+  deep slate and cobalt tints on black. Never bright yellow or electric blue.
+- The About page's text follows another: thin guide lines draw round it and a
+  solid block runs along each line, red over the stressed words, leaving the
+  words behind. It keeps that page's fonts.
 - The projects page is centred, not the blog's poster: the headline and one
   sentence, the picture, then one bar of four filters (all, real users,
   hardware, software, each with its count; the chosen one is filled) and the
@@ -241,13 +254,19 @@ real ones. Commit as `Add inspiration`.
   The pictures are sharp and in colour: Jeya asked for the dot printing and the
   speckle to go. They arrive when scrolled to, drift inside their squares, lean
   towards the pointer with their names, and grow out of their square when
-  opened. It ends with the blog's footer, headline and all. In dark mode the
-  sheet is dark.
+  opened. A print holding several pictures flips through them under the
+  pointer. With a mouse, prints can be dragged and the empty paper takes a
+  highlighter trail; "Shuffle the wall" moves them all. No pictures from the AR
+  or VR projects: Jeya asked for them to stay off. In dark mode the sheet is
+  dark.
 - The blog has its own look, copied from one reference poster Jeya chose: white
   squared paper, near-black olive ink, Inter Tight for everything, corner marks
   and short black dashes. The project pages use the same look. `Poster.astro`
   holds the measured positions; don't move them. Every post uses the same
   layout. No engravings or blue there.
+- The small symbols are squares and rounded shapes of our own, in the manner of
+  a site Jeya liked (zoubkoff.xyz). Beside headings they move now and then while
+  on screen; in filters and "Contact me" only when pointed at.
 - Drawings and the gallery move when the reader moves (pointer, scroll, first
   view), not in a loop. Clips play only on screen and have a pause button, except the café loop on the projects page.
   With reduced motion on, nothing moves by itself.
@@ -262,15 +281,21 @@ real ones. Commit as `Add inspiration`.
   used on the opening screen or the link preview. It is on the home page only:
   Jeya asked for it not to be repeated on About or in the gallery.
 - Every page ends with "Contact me": "Book a call" first, then email, and a
-  list of every way to reach Jeya. The words sit straight on the footer picture,
+  two-column grid of every way to reach Jeya, drawn with hairlines only. The words sit straight on the footer picture,
   with no box or band behind them, in light text in either theme. Every footer's
   top edge is uneven and made of its own picture, never a straight fade.
   On most pages that picture is the engraving printed as a night sea, with
   curling crests that drift as the reader scrolls (they hold still on touch
-  screens). On blog, gallery and project pages it is a video Jeya made: the
+  screens). On blog and project pages it is a video Jeya made: the
   white paper is cut away as it plays, so the leaves are the edge and the page
   shows between them. The leaves are shaded under the words, and the middle is
   left to the cat, the duck or the wheel.
+- About and Gallery end differently, after a reference Jeya chose: black, with
+  a huge "BY" and a rounded frame in which "Jey" is written in one language
+  after another, cut with project pictures. Its top edge is a ragged row of
+  squares. It turns over only while on screen and holds still under the pointer;
+  a click moves it on. Jeya asked for this one to cycle. With reduced motion it
+  stays on "Jey".
 - The site is silent. Jeya asked for the sound switch to be removed.
 - Buttons are the white label cell with a cobalt square holding an arrow drawn
   in the same hand as the JE/YA mark (`Btn.astro`); it points up and out for

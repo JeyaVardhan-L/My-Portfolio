@@ -95,7 +95,16 @@ export function stage(canvas: HTMLCanvasElement, build: (s: Stage) => Drawing) {
     wake();
   };
 
-  new ResizeObserver(fit).observe(canvas);
+  // built only when it is nearly on screen: it costs a slow phone time at load
+  const near = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      new ResizeObserver(fit).observe(canvas);
+    },
+    { rootMargin: '600px' },
+  );
+  near.observe(canvas);
 
   // the light / dark switch changes every colour
   new MutationObserver(() => {

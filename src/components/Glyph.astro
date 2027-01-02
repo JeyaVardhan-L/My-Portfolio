@@ -1,0 +1,209 @@
+---
+// One of the small symbols in src/lib/glyph.ts. It takes the colour of the text
+// round it; its moving cells take --gl-accent. It moves only while on screen,
+// with long rests between, and holds still with reduced motion.
+import { CELL, DRAWINGS, cells, outline, type DrawingName, type Move } from '../lib/glyph';
+
+interface Props {
+  name: DrawingName;
+  /** still until the link or button it sits in is pointed at */
+  rest?: boolean;
+  class?: string;
+}
+
+const { name, rest: still = false, class: cls, ...others } = Astro.props;
+const moves = Object.entries((DRAWINGS[name] as { moves?: Record<string, Move> }).moves ?? {});
+let n = 0;
+---
+
+<svg class:list={['gl', cls]} viewBox="0 0 56 56" aria-hidden="true" data-rest={still ? '' : undefined} {...others}>
+  <path d={outline(name)}></path>
+  {
+    moves.map(([letter, move]) => (
+      <g class={`gl-${move}`}>
+        {cells(name, letter).map(([x, y]) => (
+          <rect x={x * CELL + 0.5} y={y * CELL + 0.5} width={CELL - 1} height={CELL - 1} rx="2.4" style={`--i:${n++}`} />
+        ))}
+      </g>
+    ))
+  }
+</svg>
+
+<script>
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.classList.toggle('gl--on', e.isIntersecting);
+  });
+  for (const glyph of document.querySelectorAll<SVGElement>('.gl')) {
+    if (glyph.dataset.rest === undefined) {
+      seen.observe(glyph);
+      continue;
+    }
+    const host = glyph.closest('a, button');
+    const play = (on: boolean) => () => glyph.classList.toggle('gl--on', on);
+    host?.addEventListener('pointerenter', play(true));
+    host?.addEventListener('pointerleave', play(false));
+    host?.addEventListener('focus', play(true));
+    host?.addEventListener('blur', play(false));
+  }
+</script>
+
+<style is:global>
+  .gl {
+    display: block;
+    flex: none;
+    width: 40px;
+    height: auto;
+    overflow: visible;
+    fill: currentColor;
+  }
+
+  /* --red is the About page's own; --gl-accent overrides both */
+  .gl rect {
+    fill: var(--gl-accent, var(--red, var(--mk-dot)));
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gl--on .gl-blink rect {
+      animation: gl-blink 3.6s ease-in-out infinite;
+    }
+
+    .gl--on .gl-pulse rect {
+      animation: gl-pulse 2.6s cubic-bezier(0.45, 0, 0.25, 1) calc(var(--i) * 90ms) infinite;
+    }
+
+    .gl--on .gl-ping rect {
+      animation: gl-ping 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 220ms) infinite;
+    }
+
+    .gl--on .gl-type rect {
+      animation: gl-type 3.2s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 110ms) infinite both;
+    }
+
+    .gl--on .gl-drop {
+      animation: gl-drop 3.4s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+    }
+
+    .gl--on .gl-pinch rect:first-child {
+      animation: gl-pinch-in 2.6s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+    }
+
+    .gl--on .gl-pinch rect:last-child {
+      animation: gl-pinch-out 2.6s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+    }
+
+    .gl--on .gl-scan {
+      animation: gl-scan 2.8s ease-in-out infinite;
+    }
+
+    .gl--on .gl-flicker rect {
+      animation: gl-flicker 1.8s ease-in-out infinite;
+      transform-origin: 50% 0;
+    }
+  }
+
+  @keyframes gl-blink {
+    0%,
+    84%,
+    92%,
+    100% {
+      transform: none;
+    }
+    88%,
+    96% {
+      transform: scaleY(0.12);
+    }
+  }
+
+  @keyframes gl-pulse {
+    0%,
+    55%,
+    100% {
+      transform: none;
+    }
+    75% {
+      transform: scale(0.5) rotate(90deg);
+    }
+  }
+
+  @keyframes gl-ping {
+    0%,
+    60%,
+    100% {
+      opacity: 0.3;
+    }
+    12% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes gl-type {
+    0% {
+      transform: scale(0);
+    }
+    18%,
+    88% {
+      transform: none;
+    }
+    100% {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes gl-drop {
+    0% {
+      translate: 0 -6px;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    45%,
+    88% {
+      translate: 0 32px;
+      opacity: 1;
+    }
+    100% {
+      translate: 0 32px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes gl-pinch-in {
+    40%,
+    70% {
+      translate: 4px 0;
+    }
+  }
+
+  @keyframes gl-pinch-out {
+    40%,
+    70% {
+      translate: -4px 0;
+    }
+  }
+
+  @keyframes gl-scan {
+    50% {
+      translate: 0 8px;
+    }
+  }
+
+  @keyframes gl-flicker {
+    0%,
+    40%,
+    100% {
+      transform: none;
+    }
+    50% {
+      transform: scaleY(1.6);
+    }
+    60% {
+      transform: scaleY(0.7);
+    }
+    70% {
+      transform: scaleY(1.4);
+    }
+  }
+</style>
